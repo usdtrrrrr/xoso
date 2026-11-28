@@ -14,6 +14,12 @@ jobs:
     steps:
       - name: Sync fork default branch with upstream
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
           REPOSITORY: ${{ github.repository }}
-        run: gh repo sync "$REPOSITORY"
+        run: |
+          UPSTREAM=$(gh api "repos/$REPOSITORY" --jq '.parent.full_name // empty')
+          if [ -z "$UPSTREAM" ]; then
+            echo "Repository $REPOSITORY has no upstream parent fork." >&2
+            exit 1
+          fi
+          gh repo sync "$REPOSITORY" --source "$UPSTREAM"

@@ -7,6 +7,7 @@ export { JsonRepository } from './json-repository';
 export type { DrawRepository } from './repository';
 export {
   SheetsRepository,
+  type AppsScriptAction,
   type SheetsRepositoryConfig,
 } from './sheets-repository';
 export {

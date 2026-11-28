@@ -6,9 +6,12 @@ import type {
   UpsertResult,
 } from './types';
 
+export type AppsScriptAction = 'upsert' | 'latest' | 'query';
+
 export interface SheetsRepositoryConfig {
   appsScriptUrl: string;
   appsScriptToken: string;
+  onRawResponse?: (action: AppsScriptAction, rawJson: unknown) => void;
 }
 
 interface AppsScriptBaseResponse {
@@ -18,12 +21,14 @@ interface AppsScriptBaseResponse {
 
 interface UpsertResponse extends AppsScriptBaseResponse {
   inserted?: number;
+  added?: number;
   updated?: number;
   total?: number;
 }
 
 interface LatestResponse extends AppsScriptBaseResponse {
   latest?: LatestDateByProvince;
+  dates?: LatestDateByProvince;
   data?: LatestDateByProvince;
 }
 
@@ -31,8 +36,6 @@ interface QueryResponse extends AppsScriptBaseResponse {
   rows?: DrawEntry[];
   data?: DrawEntry[];
 }
-
-type AppsScriptAction = 'upsert' | 'latest' | 'query';
 
 const UPSERT_BATCH_SIZE = 500;
 
@@ -49,6 +52,7 @@ export class SheetsRepository implements DrawRepository {
         config?.appsScriptUrl ?? process.env.APPS_SCRIPT_URL?.trim() ?? '',
       appsScriptToken:
         config?.appsScriptToken ?? process.env.APPS_SCRIPT_TOKEN?.trim() ?? '',
+      onRawResponse: config?.onRawResponse,
     };
   }
 
@@ -79,15 +83,26 @@ export class SheetsRepository implements DrawRepository {
       }),
     });
 
+    const rawText = await response.text();
+
     if (!response.ok) {
-      const detail = await response.text().catch(() => '');
       throw new Error(
-        `Apps Script ${action} failed with HTTP ${response.status}${detail ? `: ${detail}` : ''}`,
+        `Apps Script ${action} failed with HTTP ${response.status}${rawText ? `: ${rawText.slice(0, 300)}` : ''}`,
       );
     }
 
-    const parsed = (await response.json()) as TResponse;
-    if (!parsed || parsed.ok === false) {
+    let parsed: TResponse;
+    try {
+      parsed = JSON.parse(rawText) as TResponse;
+    } catch {
+      throw new Error(
+        `Apps Script ${action} returned non-JSON response (HTTP ${response.status}): ${rawText.slice(0, 300)}`,
+      );
+    }
+
+    this.config.onRawResponse?.(action, parsed);
+
+    if (!parsed || parsed.ok !== true) {
       throw new Error(
         parsed?.error ?? `Apps Script ${action} returned ok=false.`,
       );
@@ -118,7 +133,7 @@ export class SheetsRepository implements DrawRepository {
 
   async getLatestDatesByProvince(): Promise<LatestDateByProvince> {
     const response = await this.post<LatestResponse>('latest');
-    return response.latest ?? response.data ?? {};
+    return response.latest ?? response.dates ?? response.data ?? {};
   }
 
   async upsertMany(entries: DrawEntry[]): Promise<UpsertResult> {
@@ -138,7 +153,7 @@ export class SheetsRepository implements DrawRepository {
         rows: batch,
       });
 
-      inserted += response.inserted ?? 0;
+      inserted += response.inserted ?? response.added ?? 0;
       updated += response.updated ?? 0;
       if (typeof response.total === 'number') {
         total = response.total;
