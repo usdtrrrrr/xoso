@@ -1,4 +1,8 @@
-export { getDrawRepository } from './factory';
+export {
+  createDrawRepository,
+  getDrawRepository,
+  hasSheetsConfig,
+} from './factory';
 export { JsonRepository } from './json-repository';
 export type { DrawRepository } from './repository';
 export {
