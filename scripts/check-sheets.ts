@@ -6,10 +6,10 @@ import {
   type DrawEntry,
 } from '../lib/db';
 
-function loadEnvLocal(): string | null {
+function loadEnvLocal(): boolean {
   const envPath = path.join(process.cwd(), '.env.local');
   if (!fs.existsSync(envPath)) {
-    return null;
+    return false;
   }
 
   const content = fs.readFileSync(envPath, 'utf-8');
@@ -29,12 +29,25 @@ function loadEnvLocal(): string | null {
       value = value.slice(1, -1);
     }
 
-    if (!(key in process.env)) {
+    if (!process.env[key]) {
       process.env[key] = value;
     }
   }
 
-  return envPath;
+  return true;
+}
+
+function maskSecrets(input: string): string {
+  const secrets = [
+    process.env.APPS_SCRIPT_URL?.trim(),
+    process.env.APPS_SCRIPT_TOKEN?.trim(),
+  ].filter((value): value is string => Boolean(value));
+
+  let masked = input;
+  for (const secret of secrets) {
+    masked = masked.split(secret).join('***');
+  }
+  return masked;
 }
 
 const TEST_ROW: DrawEntry = {
@@ -46,36 +59,51 @@ const TEST_ROW: DrawEntry = {
 };
 
 async function main(): Promise<void> {
-  const loadedEnvPath = loadEnvLocal();
-  if (!loadedEnvPath) {
-    console.warn('[check-sheets] .env.local not found; using process.env');
-  }
+  const loadedLocal = loadEnvLocal();
+  const hasUrl = Boolean(process.env.APPS_SCRIPT_URL?.trim());
+  const hasToken = Boolean(process.env.APPS_SCRIPT_TOKEN?.trim());
+
+  console.log(
+    `[check-sheets] env source: ${loadedLocal ? '.env.local + process.env' : 'process.env'} | APPS_SCRIPT_URL=${hasUrl ? '***' : '(missing)'} | APPS_SCRIPT_TOKEN=${hasToken ? '***' : '(missing)'}`,
+  );
 
   let stepLabel = 'init';
   const repo = new SheetsRepository({
     onRawResponse: (action: AppsScriptAction, rawJson: unknown) => {
-      console.log(`[${stepLabel}] raw ${action} response:`);
-      console.log(JSON.stringify(rawJson, null, 2));
+      const formatted = maskSecrets(JSON.stringify(rawJson, null, 2));
+      console.log(`[${stepLabel}] raw ${action} response:\n${formatted}`);
     },
   });
 
   stepLabel = '1. latest';
-  await repo.getLatestDatesByProvince();
+  const latest = await repo.getLatestDatesByProvince();
+  console.log(
+    `[1. latest] parsed keys: ${Object.keys(latest).length}`,
+  );
 
   stepLabel = '2. upsert #1 (TEST)';
-  await repo.upsertMany([TEST_ROW]);
+  const firstUpsert = await repo.upsertMany([TEST_ROW]);
+  console.log(
+    `[2. upsert #1 (TEST)] parsed: ${JSON.stringify(firstUpsert)}`,
+  );
 
   stepLabel = '3. upsert #2 (TEST duplicate)';
-  await repo.upsertMany([TEST_ROW]);
+  const secondUpsert = await repo.upsertMany([TEST_ROW]);
+  console.log(
+    `[3. upsert #2 (TEST duplicate)] parsed: ${JSON.stringify(secondUpsert)}`,
+  );
 
   stepLabel = '4. query (TEST)';
-  await repo.query({ province: 'TEST' });
+  const queried = await repo.query({ province: 'TEST' });
+  console.log(
+    `[4. query (TEST)] parsed count: ${queried.length}`,
+  );
 
   console.log('[check-sheets] All live SheetsRepository checks succeeded.');
 }
 
 main().catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(`[check-sheets] Failed: ${message}`);
+  const rawMessage = error instanceof Error ? error.message : String(error);
+  console.error(`[check-sheets] Failed: ${maskSecrets(rawMessage)}`);
   process.exit(1);
 });

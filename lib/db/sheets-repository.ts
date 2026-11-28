@@ -62,6 +62,25 @@ export class SheetsRepository implements DrawRepository {
         'SheetsRepository requires APPS_SCRIPT_URL and APPS_SCRIPT_TOKEN.',
       );
     }
+
+    let pathname = '';
+    try {
+      pathname = new URL(this.config.appsScriptUrl).pathname;
+    } catch {
+      throw new Error('APPS_SCRIPT_URL is not a valid URL.');
+    }
+
+    if (pathname.includes('/macros/library/')) {
+      throw new Error(
+        'APPS_SCRIPT_URL is a Google Apps Script Library URL (/macros/library/...). Deploy as a Web App (Execute as: Me, Who has access: Anyone) and use the /macros/s/.../exec URL.',
+      );
+    }
+
+    if (pathname.endsWith('/dev')) {
+      throw new Error(
+        'APPS_SCRIPT_URL points to a test /dev endpoint. Use the published /macros/s/.../exec Web App URL.',
+      );
+    }
   }
 
   private async post<TResponse extends AppsScriptBaseResponse>(
@@ -86,8 +105,12 @@ export class SheetsRepository implements DrawRepository {
     const rawText = await response.text();
 
     if (!response.ok) {
+      const hint =
+        response.status === 401 || response.status === 403
+          ? ' (verify the Web App is deployed with "Who has access: Anyone" and uses the /exec URL)'
+          : '';
       throw new Error(
-        `Apps Script ${action} failed with HTTP ${response.status}${rawText ? `: ${rawText.slice(0, 300)}` : ''}`,
+        `Apps Script ${action} failed with HTTP ${response.status}${hint}${rawText ? `: ${rawText.slice(0, 300)}` : ''}`,
       );
     }
 
