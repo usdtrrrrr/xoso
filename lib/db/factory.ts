@@ -1,9 +1,11 @@
+import { CachedDrawRepository } from './cached-repository';
 import { resolveAppsScriptEnv } from './env';
 import { JsonRepository } from './json-repository';
 import type { DrawRepository } from './repository';
 import { SheetsRepository } from './sheets-repository';
 
-let activeRepository: DrawRepository | null = null;
+let rawRepository: DrawRepository | null = null;
+let cachedRepository: CachedDrawRepository | null = null;
 
 export function hasSheetsConfig(): boolean {
   const { appsScriptUrl, appsScriptToken } = resolveAppsScriptEnv();
@@ -15,13 +17,29 @@ export function createDrawRepository(): DrawRepository {
 }
 
 /**
- * Returns the active DrawRepository instance.
- * Uses SheetsRepository when both APPS_SCRIPT_URL and APPS_SCRIPT_TOKEN exist
- * (.env.local overrides process.env), otherwise falls back to JsonRepository.
+ * Returns the uncached singleton DrawRepository (SheetsRepository when configured,
+ * otherwise JsonRepository). Intended for CLI scripts and write/sync jobs.
+ */
+export function getRawDrawRepository(): DrawRepository {
+  if (!rawRepository) {
+    rawRepository = createDrawRepository();
+  }
+  return rawRepository;
+}
+
+/**
+ * Returns the Next.js unstable_cache-backed DrawRepository for app pages and routes.
+ */
+export function getCachedDrawRepository(): CachedDrawRepository {
+  if (!cachedRepository) {
+    cachedRepository = new CachedDrawRepository(getRawDrawRepository());
+  }
+  return cachedRepository;
+}
+
+/**
+ * Default repository accessor for Next.js application code (uses read cache).
  */
 export function getDrawRepository(): DrawRepository {
-  if (!activeRepository) {
-    activeRepository = createDrawRepository();
-  }
-  return activeRepository;
+  return getCachedDrawRepository();
 }

@@ -1,5 +1,5 @@
 import {
-  getDrawRepository,
+  getRawDrawRepository,
   type DrawEntry,
   type DrawRepository,
 } from '@/lib/db';
@@ -20,7 +20,7 @@ import type {
  * 4. Upserts newly fetched entries back into DrawRepository.
  */
 export async function syncNewDraws(
-  repository: DrawRepository = getDrawRepository(),
+  repository: DrawRepository = getRawDrawRepository(),
   fetcher: DrawSourceFetcher = new StubDrawSourceFetcher(),
   options: SyncOptions = {},
 ): Promise<SyncSummary> {

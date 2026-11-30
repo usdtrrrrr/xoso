@@ -1,4 +1,9 @@
 export {
+  CachedDrawRepository,
+  DRAWS_CACHE_REVALIDATE_SECONDS,
+  DRAWS_CACHE_TAG,
+} from './cached-repository';
+export {
   formatMaskedUrlShape,
   loadEnvLocalOverride,
   resolveAppsScriptEnv,
@@ -6,7 +11,9 @@ export {
 } from './env';
 export {
   createDrawRepository,
+  getCachedDrawRepository,
   getDrawRepository,
+  getRawDrawRepository,
   hasSheetsConfig,
 } from './factory';
 export { JsonRepository } from './json-repository';
