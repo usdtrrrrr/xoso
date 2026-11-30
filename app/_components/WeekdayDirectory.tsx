@@ -17,7 +17,7 @@ export function WeekdayDirectory({ groups }: WeekdayDirectoryProps) {
           Lịch mở thưởng theo ngày trong tuần
         </h2>
         <p className="text-xs text-slate-500 sm:text-sm">
-          Chọn một đài để xem bản đồ nhiệt 00–99 và bảng lô gan
+          Chọn ngày để xem bảng kết quả hoặc chọn từng đài để xem thống kê
         </p>
       </div>
 
@@ -27,13 +27,19 @@ export function WeekdayDirectory({ groups }: WeekdayDirectoryProps) {
             key={group.weekday}
             className="flex flex-col rounded-lg border border-slate-200 bg-white"
           >
-            <div className="flex items-baseline justify-between border-b border-slate-200 px-4 py-3">
-              <h3 className="text-base font-semibold text-slate-950">
+            <div className="flex items-baseline justify-between gap-2 border-b border-slate-200 px-4 py-3">
+              <Link
+                href={`/ket-qua/${group.slug}`}
+                className="text-base font-semibold text-slate-950 transition-colors hover:text-teal-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              >
                 {group.label}
-              </h3>
-              <span className="font-mono text-xs tabular-nums text-slate-500">
-                {group.provinces.length} đài
-              </span>
+              </Link>
+              <Link
+                href={`/ket-qua/${group.slug}`}
+                className="shrink-0 whitespace-nowrap text-xs font-medium text-teal-700 transition-colors hover:text-teal-900 hover:underline"
+              >
+                Kết quả · {group.provinces.length} đài
+              </Link>
             </div>
 
             <ul className="divide-y divide-slate-100 px-2 py-1.5">

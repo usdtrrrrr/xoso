@@ -2,16 +2,19 @@ import Link from 'next/link';
 
 interface SiteHeaderProps {
   activeSlug?: string;
+  activeNav?: 'home' | 'results';
 }
 
 const QUICK_PROVINCES = [
   { label: 'TP.HCM', slug: 'tp-hcm' },
   { label: 'Đồng Nai', slug: 'dong-nai' },
   { label: 'Cần Thơ', slug: 'can-tho' },
-  { label: 'Tiền Giang', slug: 'tien-giang' },
 ] as const;
 
-export function SiteHeader({ activeSlug }: SiteHeaderProps) {
+export function SiteHeader({ activeSlug, activeNav }: SiteHeaderProps) {
+  const isHome = !activeSlug && activeNav !== 'results';
+  const isResults = activeNav === 'results';
+
   return (
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
@@ -29,10 +32,18 @@ export function SiteHeader({ activeSlug }: SiteHeaderProps) {
           <Link
             href="/"
             className={`shrink-0 whitespace-nowrap transition-colors hover:text-slate-950 ${
-              !activeSlug ? 'text-slate-950 underline underline-offset-4' : ''
+              isHome ? 'text-slate-950 underline underline-offset-4' : ''
             }`}
           >
             21 đài XSMN
+          </Link>
+          <Link
+            href="/ket-qua/thu-7"
+            className={`shrink-0 whitespace-nowrap transition-colors hover:text-slate-950 ${
+              isResults ? 'text-teal-700 underline underline-offset-4' : ''
+            }`}
+          >
+            Kết quả theo thứ
           </Link>
           {QUICK_PROVINCES.map((item) => (
             <Link
@@ -50,7 +61,7 @@ export function SiteHeader({ activeSlug }: SiteHeaderProps) {
         </nav>
 
         <div className="shrink-0">
-          {activeSlug ? (
+          {activeSlug || isResults ? (
             <Link
               href="/"
               className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:text-sm"

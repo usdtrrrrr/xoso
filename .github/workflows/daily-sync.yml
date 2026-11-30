@@ -27,3 +27,73 @@ jobs:
           APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
           APPS_SCRIPT_TOKEN: ${{ secrets.APPS_SCRIPT_TOKEN }}
         run: npx --yes tsx scripts/daily-sync.ts
+
+      - name: Revalidate draws cache
+        continue-on-error: true
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SITE_URL:-}" ] || [ -z "${REVALIDATE_SECRET:-}" ]; then
+            echo "Missing SITE_URL or REVALIDATE_SECRET secret; skipping revalidation."
+            exit 1
+          fi
+          BASE_URL="${SITE_URL%/}"
+          STATUS="$(curl -sS -o /tmp/revalidate.out -w '%{http_code}' \
+            -X POST \
+            -H "Authorization: Bearer ${REVALIDATE_SECRET}" \
+            "${BASE_URL}/api/revalidate")"
+          echo "POST /api/revalidate -> HTTP ${STATUS}"
+          if [ "${STATUS}" -ne 200 ]; then
+            echo "Cache revalidation failed with HTTP ${STATUS}."
+            exit 1
+          fi
+
+      - name: Warm home and 21 province caches
+        continue-on-error: true
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SITE_URL:-}" ]; then
+            echo "Missing SITE_URL secret; skipping cache warm-up."
+            exit 1
+          fi
+          BASE_URL="${SITE_URL%/}"
+          FAILED=0
+          PATHS=(
+            "/"
+            "/tp-hcm"
+            "/dong-thap"
+            "/ca-mau"
+            "/ben-tre"
+            "/vung-tau"
+            "/bac-lieu"
+            "/dong-nai"
+            "/can-tho"
+            "/soc-trang"
+            "/tay-ninh"
+            "/an-giang"
+            "/binh-thuan"
+            "/vinh-long"
+            "/binh-duong"
+            "/tra-vinh"
+            "/long-an"
+            "/binh-phuoc"
+            "/hau-giang"
+            "/tien-giang"
+            "/kien-giang"
+            "/da-lat"
+          )
+          for PATH_ITEM in "${PATHS[@]}"; do
+            STATUS="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 60 "${BASE_URL}${PATH_ITEM}" || echo "000")"
+            echo "GET ${PATH_ITEM} -> HTTP ${STATUS}"
+            if [ "${STATUS}" != "200" ]; then
+              FAILED=1
+            fi
+          done
+          if [ "${FAILED}" -ne 0 ]; then
+            echo "One or more pages returned a non-200 status during cache warm-up."
+            exit 1
+          fi
