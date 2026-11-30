@@ -1,8 +1,10 @@
+import { resolveAppsScriptEnv, validateAppsScriptUrl } from './env';
 import type { DrawRepository } from './repository';
 import type {
   DrawEntry,
   DrawQuery,
   LatestDateByProvince,
+  PrizeCode,
   UpsertResult,
 } from './types';
 
@@ -32,12 +34,30 @@ interface LatestResponse extends AppsScriptBaseResponse {
   data?: LatestDateByProvince;
 }
 
+interface RawDrawRow {
+  date: string;
+  province: string;
+  prize: string;
+  position: number | string;
+  number: string | number;
+}
+
 interface QueryResponse extends AppsScriptBaseResponse {
-  rows?: DrawEntry[];
-  data?: DrawEntry[];
+  rows?: RawDrawRow[];
+  data?: RawDrawRow[];
 }
 
 const UPSERT_BATCH_SIZE = 500;
+
+function normalizeDrawRow(row: RawDrawRow): DrawEntry {
+  return {
+    date: String(row.date),
+    province: String(row.province),
+    prize: String(row.prize) as PrizeCode,
+    position: Number(row.position),
+    number: String(row.number),
+  };
+}
 
 /**
  * DrawRepository implementation backed by a Google Apps Script web app.
@@ -47,11 +67,11 @@ export class SheetsRepository implements DrawRepository {
   private readonly config: SheetsRepositoryConfig;
 
   constructor(config?: Partial<SheetsRepositoryConfig>) {
+    const resolved = resolveAppsScriptEnv();
     this.config = {
-      appsScriptUrl:
-        config?.appsScriptUrl ?? process.env.APPS_SCRIPT_URL?.trim() ?? '',
+      appsScriptUrl: config?.appsScriptUrl?.trim() ?? resolved.appsScriptUrl,
       appsScriptToken:
-        config?.appsScriptToken ?? process.env.APPS_SCRIPT_TOKEN?.trim() ?? '',
+        config?.appsScriptToken?.trim() ?? resolved.appsScriptToken,
       onRawResponse: config?.onRawResponse,
     };
   }
@@ -62,25 +82,7 @@ export class SheetsRepository implements DrawRepository {
         'SheetsRepository requires APPS_SCRIPT_URL and APPS_SCRIPT_TOKEN.',
       );
     }
-
-    let pathname = '';
-    try {
-      pathname = new URL(this.config.appsScriptUrl).pathname;
-    } catch {
-      throw new Error('APPS_SCRIPT_URL is not a valid URL.');
-    }
-
-    if (pathname.includes('/macros/library/')) {
-      throw new Error(
-        'APPS_SCRIPT_URL is a Google Apps Script Library URL (/macros/library/...). Deploy as a Web App (Execute as: Me, Who has access: Anyone) and use the /macros/s/.../exec URL.',
-      );
-    }
-
-    if (pathname.endsWith('/dev')) {
-      throw new Error(
-        'APPS_SCRIPT_URL points to a test /dev endpoint. Use the published /macros/s/.../exec Web App URL.',
-      );
-    }
+    validateAppsScriptUrl(this.config.appsScriptUrl);
   }
 
   private async post<TResponse extends AppsScriptBaseResponse>(
@@ -145,7 +147,8 @@ export class SheetsRepository implements DrawRepository {
     if (filter.toDate) payload.to = filter.toDate;
 
     const response = await this.post<QueryResponse>('query', payload);
-    const rows = response.rows ?? response.data ?? [];
+    const rawRows = response.rows ?? response.data ?? [];
+    const rows = rawRows.map(normalizeDrawRow);
 
     if (filter.prize) {
       return rows.filter((entry) => entry.prize === filter.prize);

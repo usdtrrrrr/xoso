@@ -1,3 +1,4 @@
+import { resolveAppsScriptEnv } from './env';
 import { JsonRepository } from './json-repository';
 import type { DrawRepository } from './repository';
 import { SheetsRepository } from './sheets-repository';
@@ -5,10 +6,8 @@ import { SheetsRepository } from './sheets-repository';
 let activeRepository: DrawRepository | null = null;
 
 export function hasSheetsConfig(): boolean {
-  return Boolean(
-    process.env.APPS_SCRIPT_URL?.trim() &&
-      process.env.APPS_SCRIPT_TOKEN?.trim(),
-  );
+  const { appsScriptUrl, appsScriptToken } = resolveAppsScriptEnv();
+  return Boolean(appsScriptUrl && appsScriptToken);
 }
 
 export function createDrawRepository(): DrawRepository {
@@ -17,8 +16,8 @@ export function createDrawRepository(): DrawRepository {
 
 /**
  * Returns the active DrawRepository instance.
- * Uses SheetsRepository when both APPS_SCRIPT_URL and APPS_SCRIPT_TOKEN exist,
- * otherwise falls back to JsonRepository.
+ * Uses SheetsRepository when both APPS_SCRIPT_URL and APPS_SCRIPT_TOKEN exist
+ * (.env.local overrides process.env), otherwise falls back to JsonRepository.
  */
 export function getDrawRepository(): DrawRepository {
   if (!activeRepository) {

@@ -1,4 +1,10 @@
 export {
+  formatMaskedUrlShape,
+  loadEnvLocalOverride,
+  resolveAppsScriptEnv,
+  type ResolvedAppsScriptEnv,
+} from './env';
+export {
   createDrawRepository,
   getDrawRepository,
   hasSheetsConfig,
