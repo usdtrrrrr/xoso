@@ -11,6 +11,11 @@ export interface DrawSourceFetcher {
    * Fetches draw entries for a single province on a single ISO date (YYYY-MM-DD).
    */
   fetchByProvinceAndDate(province: string, date: string): Promise<DrawEntry[]>;
+
+  /**
+   * Fetches draw entries for all provinces drawn on a single ISO date (YYYY-MM-DD).
+   */
+  fetchByDate?(date: string): Promise<DrawEntry[]>;
 }
 
 export interface SyncOptions {
