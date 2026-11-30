@@ -1,4 +1,16 @@
-export { getNewerIsoDates, getTodayIsoDateUtc } from './date-range';
+export {
+  runBackfill,
+  type BackfillOptions,
+  type BackfillResult,
+  type FailedDateEntry,
+} from './backfill';
+export {
+  getBackwardsIsoDates,
+  getExpectedProvinceCount,
+  getLatestCompletedDrawDateUtc,
+  getNewerIsoDates,
+  getTodayIsoDateUtc,
+} from './date-range';
 export {
   StubDrawSourceFetcher,
   XosoDaiPhatFetcher,
