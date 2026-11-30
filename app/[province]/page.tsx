@@ -3,17 +3,39 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getDrawRepository } from '@/lib/db';
 import { getProvinceBySlug } from '@/lib/provinces';
-import { lotoFrequency, lotoGan } from '@/lib/stats';
+import {
+  lotoFrequency,
+  lotoGan,
+  specialPrizeStats,
+  type StatsWeekdayName,
+} from '@/lib/stats';
 import { LotoGanTable } from '../_components/LotoGanTable';
 import { LotoHeatmap } from '../_components/LotoHeatmap';
 import { RandomnessNotice } from '../_components/RandomnessNotice';
 import { RangeSwitch, type DrawRangeKey } from '../_components/RangeSwitch';
 import { SiteHeader } from '../_components/SiteHeader';
+import {
+  SpecialPrizePanel,
+  type DayParamKey,
+} from '../_components/SpecialPrizePanel';
 
 interface ProvincePageProps {
   params: Promise<{ province: string }>;
-  searchParams: Promise<{ range?: string | string[] }>;
+  searchParams: Promise<{
+    range?: string | string[];
+    day?: string | string[];
+  }>;
 }
+
+const DAY_PARAM_MAP: Readonly<Record<DayParamKey, StatsWeekdayName>> = {
+  mon: 'Mon',
+  tue: 'Tue',
+  wed: 'Wed',
+  thu: 'Thu',
+  fri: 'Fri',
+  sat: 'Sat',
+  sun: 'Sun',
+};
 
 function parseRangeParam(raw: string | string[] | undefined): {
   key: DrawRangeKey;
@@ -24,6 +46,18 @@ function parseRangeParam(raw: string | string[] | undefined): {
   if (value === '60') return { key: '60', lastDraws: 60 };
   if (value === '90') return { key: '90', lastDraws: 90 };
   return { key: 'all', lastDraws: undefined };
+}
+
+function parseDayParam(raw: string | string[] | undefined): {
+  key: DayParamKey | null;
+  weekday: StatsWeekdayName | undefined;
+} {
+  const value = (Array.isArray(raw) ? raw[0] : raw)?.trim().toLowerCase();
+  if (value && value in DAY_PARAM_MAP) {
+    const key = value as DayParamKey;
+    return { key, weekday: DAY_PARAM_MAP[key] };
+  }
+  return { key: null, weekday: undefined };
 }
 
 function formatViDate(isoDate: string | null): string {
@@ -44,8 +78,8 @@ export async function generateMetadata({
     return { title: 'Không tìm thấy đài · XSMN Thống Kê' };
   }
   return {
-    title: `Thống kê XSMN ${info.name} — Bản đồ nhiệt Loto & Lô Gan`,
-    description: `Bản đồ nhiệt tần suất loto 00-99 và top 20 lô gan đài ${info.name} (${info.weekdayLabels.join(', ')}).`,
+    title: `Thống kê XSMN ${info.name} — Bản đồ nhiệt Loto, Lô Gan & Giải ĐB`,
+    description: `Bản đồ nhiệt tần suất loto 00-99, top 20 lô gan và thống kê đầu/đuôi/tổng Giải Đặc Biệt đài ${info.name}.`,
   };
 }
 
@@ -61,6 +95,7 @@ export default async function ProvincePage({
   }
 
   const range = parseRangeParam(query.range);
+  const day = parseDayParam(query.day);
   const repository = getDrawRepository();
   const entries = await repository.query({ province: info.name });
 
@@ -69,6 +104,11 @@ export default async function ProvincePage({
     lastDraws: range.lastDraws,
   });
   const gan = lotoGan(entries, info.name);
+  const special = specialPrizeStats(entries, {
+    province: info.name,
+    weekday: day.weekday,
+    lastDraws: range.lastDraws,
+  });
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -104,7 +144,7 @@ export default async function ProvincePage({
               <span aria-hidden="true">·</span>
               <span>
                 Phạm vi hiển thị:{' '}
-                <span className="font-mono tabular-nums font-medium text-slate-900">
+                <span className="font-mono font-medium tabular-nums text-slate-900">
                   {formatViDate(frequency.fromDate)} –{' '}
                   {formatViDate(frequency.toDate)}
                 </span>
@@ -113,11 +153,23 @@ export default async function ProvincePage({
           </div>
 
           <div className="shrink-0">
-            <RangeSwitch slug={info.slug} activeRange={range.key} />
+            <RangeSwitch
+              slug={info.slug}
+              activeRange={range.key}
+              activeDay={day.key}
+            />
           </div>
         </section>
 
         <LotoHeatmap frequency={frequency} />
+
+        <SpecialPrizePanel
+          slug={info.slug}
+          provinceName={info.name}
+          activeRange={range.key}
+          activeDay={day.key}
+          stats={special}
+        />
 
         <LotoGanTable gan={gan} />
 

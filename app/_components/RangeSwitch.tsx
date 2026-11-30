@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { DayParamKey } from './SpecialPrizePanel';
 
 export type DrawRangeKey = '30' | '60' | '90' | 'all';
 
@@ -17,9 +18,25 @@ const RANGE_OPTIONS: readonly RangeOption[] = [
 interface RangeSwitchProps {
   slug: string;
   activeRange: DrawRangeKey;
+  activeDay?: DayParamKey | null;
 }
 
-export function RangeSwitch({ slug, activeRange }: RangeSwitchProps) {
+function buildRangeHref(
+  slug: string,
+  range: DrawRangeKey,
+  day?: DayParamKey | null,
+): string {
+  const params = new URLSearchParams();
+  params.set('range', range);
+  if (day) params.set('day', day);
+  return `/${slug}?${params.toString()}`;
+}
+
+export function RangeSwitch({
+  slug,
+  activeRange,
+  activeDay,
+}: RangeSwitchProps) {
   return (
     <nav
       aria-label="Chọn phạm vi số kỳ thống kê"
@@ -30,7 +47,7 @@ export function RangeSwitch({ slug, activeRange }: RangeSwitchProps) {
         return (
           <Link
             key={option.key}
-            href={`/${slug}?range=${option.key}`}
+            href={buildRangeHref(slug, option.key, activeDay)}
             aria-current={isActive ? 'page' : undefined}
             className={`inline-flex min-h-[38px] shrink-0 items-center justify-center whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:text-sm ${
               isActive
