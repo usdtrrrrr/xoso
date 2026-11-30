@@ -44,7 +44,7 @@ export default function RootLayout({
     >
       <body
         suppressHydrationWarning
-        className={`${plusJakartaSans.className} min-h-screen bg-slate-50 text-slate-900 antialiased`}
+        className={`${plusJakartaSans.className} min-h-screen bg-canvas text-ink antialiased`}
       >
         {children}
       </body>

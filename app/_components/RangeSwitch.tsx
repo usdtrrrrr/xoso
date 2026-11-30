@@ -40,7 +40,7 @@ export function RangeSwitch({
   return (
     <nav
       aria-label="Chọn phạm vi số kỳ thống kê"
-      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1"
+      className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface-muted p-1"
     >
       {RANGE_OPTIONS.map((option) => {
         const isActive = option.key === activeRange;
@@ -49,10 +49,10 @@ export function RangeSwitch({
             key={option.key}
             href={buildRangeHref(slug, option.key, activeDay)}
             aria-current={isActive ? 'page' : undefined}
-            className={`inline-flex min-h-[38px] shrink-0 items-center justify-center whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:text-sm ${
+            className={`inline-flex min-h-[38px] shrink-0 items-center justify-center whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-sm ${
               isActive
-                ? 'bg-teal-700 text-white'
-                : 'text-slate-700 hover:bg-white hover:text-slate-950'
+                ? 'bg-primary text-on-primary'
+                : 'text-ink-secondary hover:bg-surface hover:text-ink'
             }`}
           >
             {option.label}

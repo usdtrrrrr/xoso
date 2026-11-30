@@ -1,9 +1,9 @@
+// app/ket-qua/[day]/page.tsx — Weekday results archive page powered by shared cached per-province loader
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getDrawRepository, type DrawEntry } from '@/lib/db';
 import { getWeekdayGroupBySlug, getWeekdayGroups } from '@/lib/provinces';
-import { getWeekdayIndex } from '@/lib/scraper/schedule';
+import { loadWeekdayPageResults } from '@/lib/results';
 import { DrawDateNav } from '../../_components/DrawDateNav';
 import { RandomnessNotice } from '../../_components/RandomnessNotice';
 import { SiteHeader } from '../../_components/SiteHeader';
@@ -13,17 +13,6 @@ import { WeekdayTabs } from '../../_components/WeekdayTabs';
 interface WeekdayResultsPageProps {
   params: Promise<{ day: string }>;
   searchParams: Promise<{ date?: string | string[] }>;
-}
-
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function isDateOnWeekday(isoDate: string, targetWeekday: number): boolean {
-  if (!ISO_DATE_RE.test(isoDate)) return false;
-  try {
-    return getWeekdayIndex(isoDate) === targetWeekday;
-  } catch {
-    return false;
-  }
 }
 
 function parseRequestedDate(raw: string | string[] | undefined): string | null {
@@ -59,85 +48,35 @@ export default async function WeekdayResultsPage({
     notFound();
   }
 
-  const repository = getDrawRepository();
-  const perProvince = await Promise.all(
-    group.provinces.map(async (province) => {
-      const rows = await repository.query({ province: province.name });
-      const weekdayRows = rows.filter((entry) =>
-        isDateOnWeekday(entry.date, group.weekday),
-      );
-      return { province, entries: weekdayRows };
-    }),
-  );
-
-  const dateSet = new Set<string>();
-  for (const item of perProvince) {
-    for (const entry of item.entries) {
-      dateSet.add(entry.date);
-    }
-  }
-  const availableDates = Array.from(dateSet).sort();
-
   const requestedDate = parseRequestedDate(query.date);
-  const latestDate =
-    availableDates.length > 0
-      ? availableDates[availableDates.length - 1]
-      : null;
-
-  const isRequestedFound =
-    requestedDate !== null && availableDates.includes(requestedDate);
-  const selectedDate = requestedDate
-    ? isRequestedFound
-      ? requestedDate
-      : null
-    : latestDate;
-
-  const selectedIndex = selectedDate ? availableDates.indexOf(selectedDate) : -1;
-  const prevDate = selectedIndex > 0 ? availableDates[selectedIndex - 1] : null;
-  const nextDate =
-    selectedIndex >= 0 && selectedIndex < availableDates.length - 1
-      ? availableDates[selectedIndex + 1]
-      : null;
-
-  const entriesByProvince = new Map<string, DrawEntry[]>();
-  if (selectedDate) {
-    for (const item of perProvince) {
-      entriesByProvince.set(
-        item.province.name,
-        item.entries.filter((entry) => entry.date === selectedDate),
-      );
-    }
-  }
-
+  const bundle = await loadWeekdayPageResults(group, requestedDate);
   const allGroups = getWeekdayGroups();
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-canvas text-ink">
       <SiteHeader activeNav="results" />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-10">
-        <section className="space-y-4 border-b border-slate-200 pb-6">
+        <section className="space-y-4 border-b border-line pb-6">
           <nav
             aria-label="Đường dẫn"
-            className="flex items-center gap-2 text-xs text-slate-500 sm:text-sm"
+            className="flex items-center gap-2 text-xs text-ink-muted sm:text-sm"
           >
             <Link
               href="/"
-              className="transition-colors hover:text-slate-900 hover:underline"
+              className="transition-colors hover:text-ink hover:underline"
             >
               Trang chủ
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="font-medium text-slate-800">
-              Kết quả {group.label}
-            </span>
+            <span className="font-medium text-ink">Kết quả {group.label}</span>
           </nav>
 
           <div className="space-y-1.5">
-            <h1 className="text-balance text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+            <h1 className="text-balance text-2xl font-bold tracking-tight text-ink sm:text-3xl">
               Kết quả XSMN {group.label}
             </h1>
-            <p className="text-xs text-slate-600 sm:text-sm">
+            <p className="text-xs text-ink-secondary sm:text-sm">
               Các đài mở thưởng:{' '}
               {group.provinces.map((p) => p.name).join(' · ')}
             </p>
@@ -149,31 +88,31 @@ export default async function WeekdayResultsPage({
         <DrawDateNav
           daySlug={group.slug}
           weekdayLabel={group.label}
-          selectedDate={selectedDate}
-          prevDate={prevDate}
-          nextDate={nextDate}
-          totalDates={availableDates.length}
+          selectedDate={bundle.selectedDate}
+          prevDate={bundle.prevDate}
+          nextDate={bundle.nextDate}
+          totalDates={bundle.availableDates.length}
         />
 
-        {selectedDate ? (
+        {bundle.selectedDate ? (
           <WeekdayResultsTable
-            date={selectedDate}
+            date={bundle.selectedDate}
             provinces={group.provinces}
-            entriesByProvince={entriesByProvince}
+            entriesByProvince={bundle.entriesByProvince}
           />
         ) : (
-          <section className="rounded-lg border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-600">
+          <section className="rounded-lg border border-line bg-surface px-4 py-10 text-center text-sm text-ink-secondary">
             <p>
               {requestedDate
                 ? `Không tìm thấy kỳ quay ${group.label} cho ngày ${requestedDate}.`
                 : `Chưa có dữ liệu kỳ quay cho ${group.label}.`}
             </p>
-            {latestDate ? (
+            {bundle.latestDate ? (
               <Link
                 href={`/ket-qua/${group.slug}`}
-                className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-800"
+                className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover"
               >
-                Xem kỳ gần nhất ({latestDate})
+                Xem kỳ gần nhất ({bundle.latestDate})
               </Link>
             ) : null}
           </section>

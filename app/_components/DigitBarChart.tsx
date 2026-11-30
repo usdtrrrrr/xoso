@@ -24,12 +24,12 @@ export function DigitBarChart({
       data-special-total={total}
       className="space-y-2.5"
     >
-      <div className="flex items-baseline justify-between border-b border-slate-200 pb-2">
+      <div className="flex items-baseline justify-between border-b border-line pb-2">
         <div>
-          <h3 className="text-sm font-semibold text-slate-950">{title}</h3>
-          <p className="text-xs text-slate-500">{subtitle}</p>
+          <h3 className="text-sm font-semibold text-ink">{title}</h3>
+          <p className="text-xs text-ink-muted">{subtitle}</p>
         </div>
-        <span className="font-mono text-xs tabular-nums text-slate-600">
+        <span className="font-mono text-xs tabular-nums text-ink-secondary">
           Tổng: {total}
         </span>
       </div>
@@ -46,24 +46,24 @@ export function DigitBarChart({
               data-count={count}
               className="grid grid-cols-[1.5rem_1fr_2.25rem] items-center gap-2 text-xs"
             >
-              <span className="font-mono font-semibold tabular-nums text-slate-800">
+              <span className="font-mono font-semibold tabular-nums text-ink">
                 {digit}
               </span>
               <svg
                 viewBox="0 0 100 8"
                 preserveAspectRatio="none"
                 aria-hidden="true"
-                className="h-2.5 w-full overflow-hidden rounded-xs bg-slate-100"
+                className="h-2.5 w-full overflow-hidden rounded-xs bg-surface-muted"
               >
                 <rect
                   x="0"
                   y="0"
                   width={pct}
                   height="8"
-                  className={isPeak ? 'fill-teal-800' : 'fill-teal-600'}
+                  className={isPeak ? 'fill-primary-deep' : 'fill-primary'}
                 />
               </svg>
-              <span className="text-right font-mono tabular-nums text-slate-700">
+              <span className="text-right font-mono tabular-nums text-ink-secondary">
                 {count}
               </span>
             </div>

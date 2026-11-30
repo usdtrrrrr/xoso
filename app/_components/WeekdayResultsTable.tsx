@@ -1,3 +1,4 @@
+// app/_components/WeekdayResultsTable.tsx — Results table (G8 to DB) with gold accent on DB row
 import Link from 'next/link';
 import type { DrawEntry, PrizeCode } from '@/lib/db';
 import type { ProvinceInfo } from '@/lib/provinces';
@@ -18,6 +19,8 @@ interface WeekdayResultsTableProps {
   date: string;
   provinces: readonly ProvinceInfo[];
   entriesByProvince: ReadonlyMap<string, readonly DrawEntry[]>;
+  heading?: string;
+  headingId?: string;
 }
 
 function getPrizeNumbers(
@@ -35,20 +38,22 @@ export function WeekdayResultsTable({
   date,
   provinces,
   entriesByProvince,
+  heading = 'Bảng kết quả mở thưởng',
+  headingId = 'results-table-heading',
 }: WeekdayResultsTableProps) {
   return (
     <section
-      aria-labelledby="results-table-heading"
-      className="rounded-lg border border-slate-200 bg-white"
+      aria-labelledby={headingId}
+      className="rounded-lg border border-line bg-surface"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 px-4 py-3.5 sm:px-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line px-4 py-3.5 sm:px-6">
         <h2
-          id="results-table-heading"
-          className="text-base font-semibold tracking-tight text-slate-950 sm:text-lg"
+          id={headingId}
+          className="text-base font-semibold tracking-tight text-ink sm:text-lg"
         >
-          Bảng kết quả mở thưởng
+          {heading}
         </h2>
-        <p className="font-mono text-xs tabular-nums text-slate-500">
+        <p className="font-mono text-xs tabular-nums text-ink-muted">
           {date} · {provinces.length} đài · 18 lô/đài
         </p>
       </div>
@@ -56,10 +61,10 @@ export function WeekdayResultsTable({
       <div className="overflow-x-auto">
         <table className="w-full min-w-[540px] border-collapse text-center text-sm">
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 sm:text-sm">
+            <tr className="border-b border-line bg-surface-subtle text-xs font-semibold text-ink-secondary sm:text-sm">
               <th
                 scope="col"
-                className="w-24 border-r border-slate-200 px-3 py-3 text-left text-slate-600"
+                className="w-24 border-r border-line px-3 py-3 text-left text-ink-secondary"
               >
                 Giải
               </th>
@@ -68,11 +73,11 @@ export function WeekdayResultsTable({
                   key={province.slug}
                   scope="col"
                   data-province-col={province.slug}
-                  className="border-r border-slate-200 px-3 py-3 last:border-r-0"
+                  className="border-r border-line px-3 py-3 last:border-r-0"
                 >
                   <Link
                     href={`/${province.slug}`}
-                    className="whitespace-nowrap font-semibold text-slate-950 transition-colors hover:text-teal-700 hover:underline"
+                    className="whitespace-nowrap font-semibold text-ink transition-colors hover:text-primary hover:underline"
                   >
                     {province.name}
                   </Link>
@@ -81,7 +86,7 @@ export function WeekdayResultsTable({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-slate-200">
+          <tbody className="divide-y divide-line">
             {PRIZE_ROWS.map(({ code, label }) => {
               const isSpecial = code === 'DB';
               const isEighth = code === 'G8';
@@ -89,12 +94,18 @@ export function WeekdayResultsTable({
                 <tr
                   key={code}
                   data-prize-row={code}
-                  className={isSpecial ? 'bg-slate-50/70' : 'hover:bg-slate-50/50'}
+                  className={
+                    isSpecial
+                      ? 'border-t border-gold-line bg-gold-soft'
+                      : 'hover:bg-surface-subtle'
+                  }
                 >
                   <th
                     scope="row"
-                    className={`border-r border-slate-200 px-3 py-3 text-left text-xs font-semibold whitespace-nowrap sm:text-sm ${
-                      isSpecial ? 'text-red-700' : 'text-slate-600'
+                    className={`border-r px-3 py-3 text-left text-xs font-semibold whitespace-nowrap sm:text-sm ${
+                      isSpecial
+                        ? 'border-gold-line text-gold-ink'
+                        : 'border-line text-ink-secondary'
                     }`}
                   >
                     {label}
@@ -108,10 +119,12 @@ export function WeekdayResultsTable({
                       <td
                         key={`${code}-${province.slug}`}
                         data-prize-cell={`${code}:${province.slug}`}
-                        className="border-r border-slate-200 px-2.5 py-2.5 align-middle last:border-r-0 sm:px-3 sm:py-3"
+                        className={`border-r px-2.5 py-2.5 align-middle last:border-r-0 sm:px-3 sm:py-3 ${
+                          isSpecial ? 'border-gold-line' : 'border-line'
+                        }`}
                       >
                         {numbers.length === 0 ? (
-                          <span className="font-mono text-xs text-slate-400">
+                          <span className="font-mono text-xs text-ink-muted">
                             —
                           </span>
                         ) : (
@@ -121,10 +134,10 @@ export function WeekdayResultsTable({
                                 key={`${code}-${province.slug}-${idx}`}
                                 className={`font-mono tabular-nums tracking-wide ${
                                   isSpecial
-                                    ? 'text-base font-bold text-red-700 sm:text-lg'
+                                    ? 'text-base font-bold text-primary sm:text-lg'
                                     : isEighth
-                                      ? 'text-base font-bold text-teal-800'
-                                      : 'text-sm font-medium text-slate-900 sm:text-base'
+                                      ? 'text-base font-bold text-primary'
+                                      : 'text-sm font-medium text-ink sm:text-base'
                                 }`}
                               >
                                 {num}

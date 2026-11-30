@@ -1,1 +1,59 @@
 @import "tailwindcss";
+
+@theme {
+  /* Warm stone canvas, surfaces & borders */
+  --color-canvas: #faf8f5;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f5f2ed;
+  --color-surface-muted: #ebe6de;
+  --color-line: #ddd6cc;
+  --color-line-strong: #c7bdb0;
+  --color-line-subtle: #ece7df;
+
+  /* Warm stone typography (WCAG AA >= 4.5:1 on all light surfaces) */
+  --color-ink: #1c1917;
+  --color-ink-secondary: #44403c;
+  --color-ink-muted: #57534e;
+
+  /* Deep red primary (around red-700) with hover and soft tint */
+  --color-primary: #b91c1c;
+  --color-primary-hover: #991b1b;
+  --color-primary-deep: #7f1d1d;
+  --color-primary-soft: #fef2f2;
+  --color-primary-line: #fecaca;
+  --color-on-primary: #ffffff;
+
+  /* Gold accent for Special Prize (DB) row & record markers */
+  --color-gold-soft: #fef9e7;
+  --color-gold-line: #e5c675;
+  --color-gold-ink: #78350f;
+
+  /* Today draw status banner tones */
+  --color-ok-soft: #f0fdf4;
+  --color-ok-line: #bbf7d0;
+  --color-ok-ink: #14532d;
+  --color-pending-soft: #fef9e7;
+  --color-pending-line: #e5c675;
+  --color-pending-ink: #78350f;
+
+  /* 5-step heatmap scale: neutral lowest bucket -> rose -> deep red */
+  --color-heat-0: #f5f2ed;
+  --color-heat-0-line: #ddd6cc;
+  --color-heat-0-ink: #44403c;
+
+  --color-heat-1: #ffe4e6;
+  --color-heat-1-line: #fecdd3;
+  --color-heat-1-ink: #881337;
+
+  --color-heat-2: #fda4af;
+  --color-heat-2-line: #fb7185;
+  --color-heat-2-ink: #4c0519;
+
+  --color-heat-3: #b91c1c;
+  --color-heat-3-line: #991b1b;
+  --color-heat-3-ink: #ffffff;
+
+  --color-heat-4: #7f1d1d;
+  --color-heat-4-line: #450a0a;
+  --color-heat-4-ink: #ffffff;
+}

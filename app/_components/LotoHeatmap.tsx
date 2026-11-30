@@ -5,11 +5,11 @@ interface LotoHeatmapProps {
 }
 
 const LEVEL_STYLES: readonly string[] = [
-  'border-slate-200 bg-slate-50 text-slate-600',
-  'border-teal-200 bg-teal-50 text-teal-900',
-  'border-teal-300 bg-teal-200/80 text-teal-950',
-  'border-teal-700 bg-teal-600 text-white',
-  'border-teal-950 bg-teal-900 text-white',
+  'border-heat-0-line bg-heat-0 text-heat-0-ink',
+  'border-heat-1-line bg-heat-1 text-heat-1-ink',
+  'border-heat-2-line bg-heat-2 text-heat-2-ink',
+  'border-heat-3-line bg-heat-3 text-heat-3-ink',
+  'border-heat-4-line bg-heat-4 text-heat-4-ink',
 ];
 
 function computeIntensityLevel(
@@ -34,29 +34,29 @@ export function LotoHeatmap({ frequency }: LotoHeatmapProps) {
   const maxCount = counts.length > 0 ? Math.max(...counts) : 0;
   const avgCount =
     frequency.drawsCounted > 0
-      ? ((frequency.totalOccurrences / 100)).toFixed(1)
+      ? (frequency.totalOccurrences / 100).toFixed(1)
       : '0.0';
 
   return (
     <section
       aria-labelledby="loto-heatmap-heading"
-      className="rounded-lg border border-slate-200 bg-white p-4 sm:p-6"
+      className="rounded-lg border border-line bg-surface p-4 sm:p-6"
     >
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
         <div>
           <h2
             id="loto-heatmap-heading"
-            className="text-lg font-semibold tracking-tight text-slate-950"
+            className="text-lg font-semibold tracking-tight text-ink"
           >
             Bản đồ nhiệt tần suất loto 00–99
           </h2>
-          <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">
+          <p className="mt-0.5 text-xs text-ink-secondary sm:text-sm">
             {frequency.drawsCounted} kỳ quay · Tổng{' '}
-            <span className="font-mono tabular-nums font-medium text-slate-900">
+            <span className="font-mono font-medium tabular-nums text-ink">
               {frequency.totalOccurrences}
             </span>{' '}
             lượt về · Trung bình{' '}
-            <span className="font-mono tabular-nums font-medium text-slate-900">
+            <span className="font-mono font-medium tabular-nums text-ink">
               {avgCount}
             </span>{' '}
             lượt/số
@@ -64,7 +64,7 @@ export function LotoHeatmap({ frequency }: LotoHeatmapProps) {
         </div>
 
         <div
-          className="flex items-center gap-1.5 text-xs text-slate-600"
+          className="flex items-center gap-1.5 text-xs text-ink-secondary"
           aria-label="Chú giải mức tần suất"
         >
           <span>Ít ({minCount})</span>
@@ -80,7 +80,7 @@ export function LotoHeatmap({ frequency }: LotoHeatmapProps) {
       </div>
 
       {frequency.drawsCounted === 0 ? (
-        <p className="rounded-md border border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-600">
+        <p className="rounded-md border border-line bg-surface-subtle px-4 py-8 text-center text-sm text-ink-secondary">
           Chưa có dữ liệu kỳ quay cho đài này.
         </p>
       ) : (
@@ -107,7 +107,7 @@ export function LotoHeatmap({ frequency }: LotoHeatmapProps) {
                 <span className="font-mono text-[11px] font-bold leading-tight tabular-nums sm:text-sm">
                   {item.loto}
                 </span>
-                <span className="mt-0.5 font-mono text-[10px] leading-tight tabular-nums opacity-85 sm:text-xs">
+                <span className="mt-0.5 font-mono text-[10px] leading-tight tabular-nums sm:text-xs">
                   {item.count}
                 </span>
               </div>

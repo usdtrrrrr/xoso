@@ -111,31 +111,31 @@ export default async function ProvincePage({
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-canvas text-ink">
       <SiteHeader activeSlug={info.slug} />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-10">
-        <section className="flex flex-col gap-4 border-b border-slate-200 pb-6 md:flex-row md:items-end md:justify-between">
+        <section className="flex flex-col gap-4 border-b border-line pb-6 md:flex-row md:items-end md:justify-between">
           <div className="space-y-2">
             <nav
               aria-label="Đường dẫn"
-              className="flex items-center gap-2 text-xs text-slate-500 sm:text-sm"
+              className="flex items-center gap-2 text-xs text-ink-muted sm:text-sm"
             >
               <Link
                 href="/"
-                className="transition-colors hover:text-slate-900 hover:underline"
+                className="transition-colors hover:text-ink hover:underline"
               >
                 Trang chủ
               </Link>
               <span aria-hidden="true">/</span>
-              <span className="font-medium text-slate-800">{info.name}</span>
+              <span className="font-medium text-ink">{info.name}</span>
             </nav>
 
-            <h1 className="text-balance text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+            <h1 className="text-balance text-2xl font-bold tracking-tight text-ink sm:text-3xl">
               Thống kê đài {info.name}
             </h1>
 
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 sm:text-sm">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-secondary sm:text-sm">
               <span>Lịch quay: {info.weekdayLabels.join(', ')}</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono tabular-nums">
@@ -144,7 +144,7 @@ export default async function ProvincePage({
               <span aria-hidden="true">·</span>
               <span>
                 Phạm vi hiển thị:{' '}
-                <span className="font-mono font-medium tabular-nums text-slate-900">
+                <span className="font-mono font-medium tabular-nums text-ink">
                   {formatViDate(frequency.fromDate)} –{' '}
                   {formatViDate(frequency.toDate)}
                 </span>

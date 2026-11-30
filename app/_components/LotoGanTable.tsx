@@ -24,18 +24,18 @@ export function LotoGanTable({ gan }: LotoGanTableProps) {
   return (
     <section
       aria-labelledby="loto-gan-heading"
-      className="rounded-lg border border-slate-200 bg-white p-4 sm:p-6"
+      className="rounded-lg border border-line bg-surface p-4 sm:p-6"
     >
       <div className="mb-4 space-y-1">
         <h2
           id="loto-gan-heading"
-          className="text-lg font-semibold tracking-tight text-slate-950"
+          className="text-lg font-semibold tracking-tight text-ink"
         >
           Top 20 lô gan lâu chưa về
         </h2>
-        <p className="text-xs text-slate-600 sm:text-sm">
+        <p className="text-xs text-ink-secondary sm:text-sm">
           Tính trên toàn bộ{' '}
-          <span className="font-mono tabular-nums font-medium text-slate-900">
+          <span className="font-mono font-medium tabular-nums text-ink">
             {gan.drawsCounted}
           </span>{' '}
           kỳ quay lịch sử đã lưu
@@ -46,14 +46,14 @@ export function LotoGanTable({ gan }: LotoGanTableProps) {
       </div>
 
       {gan.drawsCounted === 0 ? (
-        <p className="rounded-md border border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-600">
+        <p className="rounded-md border border-line bg-surface-subtle px-4 py-8 text-center text-sm text-ink-secondary">
           Chưa có dữ liệu lô gan cho đài này.
         </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-xs font-semibold text-slate-600">
+              <tr className="border-b border-line text-xs font-semibold text-ink-secondary">
                 <th scope="col" className="py-2.5 pr-3">
                   Hạng
                 </th>
@@ -71,7 +71,7 @@ export function LotoGanTable({ gan }: LotoGanTableProps) {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-line-subtle">
               {top20.map((item, idx) => {
                 const isAtRecord =
                   item.drawsSinceLast > 0 &&
@@ -79,26 +79,26 @@ export function LotoGanTable({ gan }: LotoGanTableProps) {
                 return (
                   <tr
                     key={item.loto}
-                    className="transition-colors hover:bg-slate-50"
+                    className="transition-colors hover:bg-surface-subtle"
                   >
-                    <td className="py-2.5 pr-3 font-mono text-xs tabular-nums text-slate-500">
+                    <td className="py-2.5 pr-3 font-mono text-xs tabular-nums text-ink-muted">
                       {idx + 1}
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-sm font-bold tabular-nums text-slate-950">
+                    <td className="px-3 py-2.5 font-mono text-sm font-bold tabular-nums text-ink">
                       {item.loto}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono text-sm font-semibold tabular-nums text-teal-800">
+                    <td className="px-3 py-2.5 text-right font-mono text-sm font-semibold tabular-nums text-primary">
                       {item.drawsSinceLast} kỳ
                       {isAtRecord ? (
-                        <span className="ml-1.5 font-sans text-xs font-normal text-amber-700">
+                        <span className="ml-1.5 font-sans text-xs font-medium text-gold-ink">
                           (bằng cực đại)
                         </span>
                       ) : null}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono text-sm tabular-nums text-slate-700">
+                    <td className="px-3 py-2.5 text-right font-mono text-sm tabular-nums text-ink-secondary">
                       {item.longestGap} kỳ
                     </td>
-                    <td className="py-2.5 pl-3 text-right font-mono text-xs tabular-nums text-slate-600 sm:text-sm">
+                    <td className="py-2.5 pl-3 text-right font-mono text-xs tabular-nums text-ink-secondary sm:text-sm">
                       {formatViDate(item.lastSeenDate)}
                     </td>
                   </tr>
