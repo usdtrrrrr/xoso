@@ -7,6 +7,7 @@ export {
   groupDraws,
   type GroupedDraw,
 } from './loto-helpers';
+export { specialPrizeStats } from './special-prize';
 export type {
   LotoFrequencyItem,
   LotoFrequencyOptions,
@@ -14,6 +15,12 @@ export type {
   LotoGanItem,
   LotoGanResult,
   NumberFrequency,
+  SpecialPrizeDraw,
+  SpecialPrizeOptions,
+  SpecialPrizeResult,
   StatsFilter,
   StatsSummary,
+  StatsWeekdayFilter,
+  StatsWeekdayIndex,
+  StatsWeekdayName,
 } from './types';
