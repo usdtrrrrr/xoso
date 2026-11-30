@@ -1,10 +1,6 @@
 import type { DrawEntry } from '@/lib/db';
-import {
-  extractLatestDrawDates,
-  formatXosoDaiPhatUrl,
-  normalizeProvinceKey,
-  parseXsmnPage,
-} from './parser';
+import { formatXosoDaiPhatUrl, normalizeProvinceKey } from './normalize';
+import { extractLatestDrawDates, parseXsmnPage } from './parser';
 import { compareLineup } from './schedule';
 import type { DrawSourceFetcher } from './types';
 

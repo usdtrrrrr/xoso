@@ -17,12 +17,14 @@ export {
   type XosoDaiPhatFetcherOptions,
 } from './fetcher';
 export {
-  extractDisplayedDrawDate,
-  extractLatestDrawDates,
   formatXosoDaiPhatUrl,
   normalizeProvinceKey,
   normalizeProvinceName,
   parsePrizeCode,
+} from './normalize';
+export {
+  extractDisplayedDrawDate,
+  extractLatestDrawDates,
   parseXsmnHtml,
   parseXsmnPage,
   type ParsedXsmnPage,

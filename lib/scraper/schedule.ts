@@ -1,4 +1,4 @@
-import { normalizeProvinceKey } from './parser';
+import { normalizeProvinceKey } from './normalize';
 
 export type WeekdayIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 

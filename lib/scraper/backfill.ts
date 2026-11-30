@@ -4,7 +4,7 @@ import {
   getLatestCompletedDrawDateUtc,
 } from './date-range';
 import type { XosoDaiPhatFetcher } from './fetcher';
-import { normalizeProvinceKey } from './parser';
+import { normalizeProvinceKey } from './normalize';
 import { getWeekdayLineup, isDateLineupStored } from './schedule';
 
 const ROWS_PER_PROVINCE = 18;
