@@ -2,18 +2,18 @@ import Link from 'next/link';
 
 interface SiteHeaderProps {
   activeSlug?: string;
-  activeNav?: 'home' | 'results';
+  activeNav?: 'home' | 'results' | 'ticket';
 }
 
 const QUICK_PROVINCES = [
   { label: 'TP.HCM', slug: 'tp-hcm' },
   { label: 'Đồng Nai', slug: 'dong-nai' },
-  { label: 'Cần Thơ', slug: 'can-tho' },
 ] as const;
 
 export function SiteHeader({ activeSlug, activeNav }: SiteHeaderProps) {
-  const isHome = !activeSlug && activeNav !== 'results';
+  const isHome = !activeSlug && activeNav !== 'results' && activeNav !== 'ticket';
   const isResults = activeNav === 'results';
+  const isTicket = activeNav === 'ticket';
 
   return (
     <header className="border-b border-line bg-surface">
@@ -45,6 +45,14 @@ export function SiteHeader({ activeSlug, activeNav }: SiteHeaderProps) {
           >
             Kết quả theo thứ
           </Link>
+          <Link
+            href="/do-ve-so"
+            className={`shrink-0 whitespace-nowrap transition-colors hover:text-ink ${
+              isTicket ? 'text-primary underline underline-offset-4' : ''
+            }`}
+          >
+            Dò vé số
+          </Link>
           {QUICK_PROVINCES.map((item) => (
             <Link
               key={item.slug}
@@ -61,7 +69,7 @@ export function SiteHeader({ activeSlug, activeNav }: SiteHeaderProps) {
         </nav>
 
         <div className="shrink-0">
-          {activeSlug || isResults ? (
+          {activeSlug || isResults || isTicket ? (
             <Link
               href="/"
               className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-sm"
@@ -70,10 +78,10 @@ export function SiteHeader({ activeSlug, activeNav }: SiteHeaderProps) {
             </Link>
           ) : (
             <Link
-              href="/tp-hcm?range=30"
+              href="/do-ve-so"
               className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-md bg-primary px-3.5 py-2 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-sm"
             >
-              Xem TP.HCM
+              Dò vé số
             </Link>
           )}
         </div>

@@ -4,6 +4,7 @@ export {
   loadTodayHomeResults,
   loadWeekdayPageResults,
 } from './loader';
+export { loadProvinceDateRows } from './province-date';
 export { getTodayStatus } from './status';
 export type {
   LineupDateResults,
