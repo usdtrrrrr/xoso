@@ -1,84 +1,47 @@
-import { Database, FolderTree, RefreshCw, BarChart3 } from 'lucide-react';
-
-const MODULES = [
-  {
-    path: 'lib/db/',
-    title: 'DrawRepository Storage',
-    description:
-      'Unified repository contract with active JsonRepository (data/draws.json) and SheetsRepository stub for Google Apps Script.',
-    icon: Database,
-  },
-  {
-    path: 'lib/scraper/',
-    title: 'Incremental Scraper',
-    description:
-      'Reads the latest stored date per province, requests only newer draw dates, and upserts without re-fetching stored records.',
-    icon: RefreshCw,
-  },
-  {
-    path: 'lib/stats/',
-    title: 'Statistics Domain',
-    description:
-      'Reserved statistical contracts and pure analysis modules ready for XSMN frequency and pattern metrics.',
-    icon: BarChart3,
-  },
-  {
-    path: 'report/',
-    title: 'Build Reports',
-    description:
-      'Append-only timestamped reports capturing actions taken, verbatim build logs, and real project trees.',
-    icon: FolderTree,
-  },
-] as const;
+import Link from 'next/link';
+import { getAllProvinces, getWeekdayGroups } from '@/lib/provinces';
+import { RandomnessNotice } from './_components/RandomnessNotice';
+import { SiteHeader } from './_components/SiteHeader';
+import { WeekdayDirectory } from './_components/WeekdayDirectory';
 
 export default function HomePage() {
-  return (
-    <main className="mx-auto flex min-h-screen max-w-5xl flex-col justify-center px-6 py-16 sm:px-10">
-      <section className="space-y-6 border-b border-stone-200 pb-12">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-stone-500">
-          Next.js · TypeScript · Tailwind CSS
-        </p>
-        <h1 className="text-4xl font-semibold tracking-tight text-stone-950 sm:text-5xl">
-          XSMN Stats
-        </h1>
-        <p className="max-w-2xl text-base leading-relaxed text-stone-600 sm:text-lg">
-          Foundational project scaffold for Southern Vietnam Lottery draw
-          storage, incremental synchronization, and statistical analysis.
-        </p>
-        <div className="pt-2">
-          <a
-            href="#architecture"
-            className="inline-flex items-center gap-2 rounded-md bg-stone-900 px-4 py-2.5 text-sm font-medium text-stone-50 transition-colors hover:bg-stone-800"
-          >
-            Inspect Architecture
-          </a>
-        </div>
-      </section>
+  const groups = getWeekdayGroups();
+  const totalProvinces = getAllProvinces().length;
 
-      <section id="architecture" className="pt-12">
-        <h2 className="mb-6 text-sm font-semibold uppercase tracking-wider text-stone-500">
-          Module Layout
-        </h2>
-        <div className="grid gap-6 sm:grid-cols-2">
-          {MODULES.map(({ path, title, description, icon: Icon }) => (
-            <article
-              key={path}
-              className="rounded-lg border border-stone-200 bg-white p-6"
-            >
-              <div className="mb-3 flex items-center justify-between">
-                <Icon className="h-5 w-5 text-stone-700" aria-hidden="true" />
-                <code className="font-mono text-xs text-stone-500">{path}</code>
-              </div>
-              <h3 className="text-base font-semibold text-stone-900">
-                {title}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-stone-600">
-                {description}
-              </p>
-            </article>
-          ))}
-        </div>
-      </section>
-    </main>
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <SiteHeader />
+
+      <main className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:space-y-10 sm:px-6 sm:py-12">
+        <section className="border-b border-slate-200 pb-8">
+          <div className="max-w-3xl space-y-4">
+            <p className="text-xs font-medium text-slate-500 sm:text-sm">
+              Xổ số Kiến thiết Miền Nam · {totalProvinces} tỉnh thành · 7 ngày
+              mở thưởng
+            </p>
+            <h1 className="text-balance text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+              Thống kê tần suất loto và lô gan 21 đài XSMN
+            </h1>
+            <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
+              Tra cứu bản đồ nhiệt tần suất 100 số loto (00–99) theo 30, 60, 90
+              kỳ gần nhất hoặc toàn bộ lịch sử, cùng bảng xếp hạng top 20 lô gan
+              cho từng đài quay Miền Nam.
+            </p>
+            <div className="pt-1">
+              <Link
+                href="/tp-hcm?range=30"
+                className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-md bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              >
+                Xem thống kê TP.HCM (30 kỳ)
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        <WeekdayDirectory groups={groups} />
+
+        <RandomnessNotice />
+      </main>
+    </div>
   );
 }

@@ -1,0 +1,128 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { getDrawRepository } from '@/lib/db';
+import { getProvinceBySlug } from '@/lib/provinces';
+import { lotoFrequency, lotoGan } from '@/lib/stats';
+import { LotoGanTable } from '../_components/LotoGanTable';
+import { LotoHeatmap } from '../_components/LotoHeatmap';
+import { RandomnessNotice } from '../_components/RandomnessNotice';
+import { RangeSwitch, type DrawRangeKey } from '../_components/RangeSwitch';
+import { SiteHeader } from '../_components/SiteHeader';
+
+interface ProvincePageProps {
+  params: Promise<{ province: string }>;
+  searchParams: Promise<{ range?: string | string[] }>;
+}
+
+function parseRangeParam(raw: string | string[] | undefined): {
+  key: DrawRangeKey;
+  lastDraws: number | undefined;
+} {
+  const value = (Array.isArray(raw) ? raw[0] : raw)?.trim().toLowerCase();
+  if (value === '30') return { key: '30', lastDraws: 30 };
+  if (value === '60') return { key: '60', lastDraws: 60 };
+  if (value === '90') return { key: '90', lastDraws: 90 };
+  return { key: 'all', lastDraws: undefined };
+}
+
+function formatViDate(isoDate: string | null): string {
+  if (!isoDate) return '—';
+  const parts = isoDate.split('-');
+  if (parts.length !== 3) return isoDate;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ province: string }>;
+}): Promise<Metadata> {
+  const { province } = await params;
+  const info = getProvinceBySlug(province);
+  if (!info) {
+    return { title: 'Không tìm thấy đài · XSMN Thống Kê' };
+  }
+  return {
+    title: `Thống kê XSMN ${info.name} — Bản đồ nhiệt Loto & Lô Gan`,
+    description: `Bản đồ nhiệt tần suất loto 00-99 và top 20 lô gan đài ${info.name} (${info.weekdayLabels.join(', ')}).`,
+  };
+}
+
+export default async function ProvincePage({
+  params,
+  searchParams,
+}: ProvincePageProps) {
+  const [{ province }, query] = await Promise.all([params, searchParams]);
+  const info = getProvinceBySlug(province);
+
+  if (!info) {
+    notFound();
+  }
+
+  const range = parseRangeParam(query.range);
+  const repository = getDrawRepository();
+  const entries = await repository.query({ province: info.name });
+
+  const frequency = lotoFrequency(entries, {
+    province: info.name,
+    lastDraws: range.lastDraws,
+  });
+  const gan = lotoGan(entries, info.name);
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <SiteHeader activeSlug={info.slug} />
+
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-10">
+        <section className="flex flex-col gap-4 border-b border-slate-200 pb-6 md:flex-row md:items-end md:justify-between">
+          <div className="space-y-2">
+            <nav
+              aria-label="Đường dẫn"
+              className="flex items-center gap-2 text-xs text-slate-500 sm:text-sm"
+            >
+              <Link
+                href="/"
+                className="transition-colors hover:text-slate-900 hover:underline"
+              >
+                Trang chủ
+              </Link>
+              <span aria-hidden="true">/</span>
+              <span className="font-medium text-slate-800">{info.name}</span>
+            </nav>
+
+            <h1 className="text-balance text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+              Thống kê đài {info.name}
+            </h1>
+
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 sm:text-sm">
+              <span>Lịch quay: {info.weekdayLabels.join(', ')}</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums">
+                {gan.drawsCounted} kỳ đã lưu
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                Phạm vi hiển thị:{' '}
+                <span className="font-mono tabular-nums font-medium text-slate-900">
+                  {formatViDate(frequency.fromDate)} –{' '}
+                  {formatViDate(frequency.toDate)}
+                </span>
+              </span>
+            </p>
+          </div>
+
+          <div className="shrink-0">
+            <RangeSwitch slug={info.slug} activeRange={range.key} />
+          </div>
+        </section>
+
+        <LotoHeatmap frequency={frequency} />
+
+        <LotoGanTable gan={gan} />
+
+        <RandomnessNotice />
+      </main>
+    </div>
+  );
+}
