@@ -17,13 +17,29 @@ export {
   type XosoDaiPhatFetcherOptions,
 } from './fetcher';
 export {
+  extractDisplayedDrawDate,
   extractLatestDrawDates,
   formatXosoDaiPhatUrl,
   normalizeProvinceKey,
   normalizeProvinceName,
   parsePrizeCode,
   parseXsmnHtml,
+  parseXsmnPage,
+  type ParsedXsmnPage,
 } from './parser';
+export {
+  compareLineup,
+  getAllScheduledProvinces,
+  getMissingLineupProvinces,
+  getWeekdayIndex,
+  getWeekdayLineup,
+  getWeekdayName,
+  isDateLineupStored,
+  isProvinceScheduledOnDate,
+  XSMN_WEEKDAY_LINEUP,
+  type LineupComparison,
+  type WeekdayIndex,
+} from './schedule';
 export { syncNewDraws } from './sync';
 export type {
   DrawSourceFetcher,

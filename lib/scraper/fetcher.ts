@@ -3,8 +3,9 @@ import {
   extractLatestDrawDates,
   formatXosoDaiPhatUrl,
   normalizeProvinceKey,
-  parseXsmnHtml,
+  parseXsmnPage,
 } from './parser';
+import { compareLineup } from './schedule';
 import type { DrawSourceFetcher } from './types';
 
 const INDEX_URL = 'https://xosodaiphat.com/xsmn-xo-so-mien-nam.html';
@@ -19,6 +20,7 @@ export interface XosoDaiPhatFetcherOptions {
   delayMs?: number;
   maxRetries?: number;
   backoffBaseMs?: number;
+  onLog?: (message: string) => void;
 }
 
 function sleep(ms: number): Promise<void> {
@@ -28,14 +30,17 @@ function sleep(ms: number): Promise<void> {
 /**
  * Live DrawSourceFetcher for XSMN results from xosodaiphat.com.
  * Enforces browser-like User-Agent, 1s minimum delay between requests,
- * 3 retries with exponential backoff, and per-date in-memory caching.
+ * 3 retries with exponential backoff, per-date caching, and strict
+ * displayed-date + weekday-lineup validation.
  */
 export class XosoDaiPhatFetcher implements DrawSourceFetcher {
   private readonly userAgent: string;
   private readonly delayMs: number;
   private readonly maxRetries: number;
   private readonly backoffBaseMs: number;
+  private readonly log: (message: string) => void;
   private readonly dateCache = new Map<string, DrawEntry[]>();
+  private readonly rejectionCache = new Map<string, string>();
   private lastRequestAt = 0;
 
   constructor(options: XosoDaiPhatFetcherOptions = {}) {
@@ -43,6 +48,7 @@ export class XosoDaiPhatFetcher implements DrawSourceFetcher {
     this.delayMs = options.delayMs ?? DEFAULT_DELAY_MS;
     this.maxRetries = options.maxRetries ?? DEFAULT_MAX_RETRIES;
     this.backoffBaseMs = options.backoffBaseMs ?? DEFAULT_BACKOFF_BASE_MS;
+    this.log = options.onLog ?? ((msg) => console.warn(msg));
   }
 
   private async enforceRateLimit(): Promise<void> {
@@ -104,6 +110,46 @@ export class XosoDaiPhatFetcher implements DrawSourceFetcher {
     return extractLatestDrawDates(html, limit);
   }
 
+  getRejectionReason(date: string): string | undefined {
+    return this.rejectionCache.get(date);
+  }
+
+  /**
+   * Parses and validates a fetched page against the requested ISO date and that
+   * weekday's XSMN lineup. Rejects and logs (returning []) on any mismatch.
+   */
+  parseAndValidateHtml(html: string, requestedDate: string): DrawEntry[] {
+    if (!html) {
+      const reason = `Empty or 404 page for ${requestedDate}`;
+      this.rejectionCache.set(requestedDate, reason);
+      this.log(`[fetcher] REJECT ${requestedDate}: ${reason}`);
+      return [];
+    }
+
+    const { displayedDate, provinces, entries } = parseXsmnPage(
+      html,
+      requestedDate,
+    );
+
+    if (!displayedDate || displayedDate !== requestedDate) {
+      const reason = `Displayed draw date "${displayedDate ?? 'none'}" differs from requested "${requestedDate}"`;
+      this.rejectionCache.set(requestedDate, reason);
+      this.log(`[fetcher] REJECT ${requestedDate}: ${reason}`);
+      return [];
+    }
+
+    const comparison = compareLineup(requestedDate, provinces);
+    if (!comparison.matches) {
+      const reason = `Provinces [${comparison.actual.join(', ')}] differ from ${comparison.weekday} lineup [${comparison.expected.join(', ')}]`;
+      this.rejectionCache.set(requestedDate, reason);
+      this.log(`[fetcher] REJECT ${requestedDate}: ${reason}`);
+      return [];
+    }
+
+    this.rejectionCache.delete(requestedDate);
+    return entries;
+  }
+
   async fetchByDate(date: string): Promise<DrawEntry[]> {
     const cached = this.dateCache.get(date);
     if (cached) {
@@ -111,7 +157,7 @@ export class XosoDaiPhatFetcher implements DrawSourceFetcher {
     }
 
     const html = await this.fetchDateHtml(date);
-    const entries = html ? parseXsmnHtml(html, date) : [];
+    const entries = this.parseAndValidateHtml(html, date);
     this.dateCache.set(date, entries);
     return entries;
   }

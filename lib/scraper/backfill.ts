@@ -1,11 +1,11 @@
 import type { DrawEntry, DrawRepository } from '@/lib/db';
 import {
   getBackwardsIsoDates,
-  getExpectedProvinceCount,
   getLatestCompletedDrawDateUtc,
 } from './date-range';
 import type { XosoDaiPhatFetcher } from './fetcher';
 import { normalizeProvinceKey } from './parser';
+import { getWeekdayLineup, isDateLineupStored } from './schedule';
 
 const ROWS_PER_PROVINCE = 18;
 const DEFAULT_DAYS = 730;
@@ -42,6 +42,9 @@ export interface BackfillResult {
 
 type ExistingIndex = Map<string, Map<string, number>>;
 
+type BackfillFetcher = Pick<XosoDaiPhatFetcher, 'fetchByDate'> &
+  Partial<Pick<XosoDaiPhatFetcher, 'getRejectionReason'>>;
+
 function buildExistingIndex(entries: DrawEntry[]): ExistingIndex {
   const index: ExistingIndex = new Map();
   for (const entry of entries) {
@@ -54,27 +57,20 @@ function buildExistingIndex(entries: DrawEntry[]): ExistingIndex {
   return index;
 }
 
-function countCompleteProvinces(index: ExistingIndex, date: string): number {
-  const byProvince = index.get(date);
-  if (!byProvince) return 0;
-  let complete = 0;
-  for (const count of byProvince.values()) {
-    if (count >= ROWS_PER_PROVINCE) complete += 1;
-  }
-  return complete;
-}
-
 function isProvinceStored(
   index: ExistingIndex,
   date: string,
   province: string,
 ): boolean {
-  return (index.get(date)?.get(normalizeProvinceKey(province)) ?? 0) >= ROWS_PER_PROVINCE;
+  return (
+    (index.get(date)?.get(normalizeProvinceKey(province)) ?? 0) >=
+    ROWS_PER_PROVINCE
+  );
 }
 
 export async function runBackfill(
   repository: DrawRepository,
-  fetcher: Pick<XosoDaiPhatFetcher, 'fetchByDate'>,
+  fetcher: BackfillFetcher,
   options: BackfillOptions = {},
 ): Promise<BackfillResult> {
   const days = options.days ?? DEFAULT_DAYS;
@@ -85,8 +81,13 @@ export async function runBackfill(
   const dates = getBackwardsIsoDates(startDate, days);
   const endDate = dates[dates.length - 1] ?? startDate;
 
-  log(`[backfill] Loading existing date+province pairs (${endDate}..${startDate})...`);
-  const existingRows = await repository.query({ fromDate: endDate, toDate: startDate });
+  log(
+    `[backfill] Loading existing date+province pairs (${endDate}..${startDate})...`,
+  );
+  const existingRows = await repository.query({
+    fromDate: endDate,
+    toDate: startDate,
+  });
   const existingIndex = buildExistingIndex(existingRows);
   log(
     `[backfill] Loaded ${existingRows.length} existing row(s) across ${existingIndex.size} date(s).`,
@@ -121,16 +122,20 @@ export async function runBackfill(
   for (let i = 0; i < dates.length; i += 1) {
     const date = dates[i];
     const progress = `[${i + 1}/${dates.length}]`;
-    const expected = getExpectedProvinceCount(date);
-    const stored = countCompleteProvinces(existingIndex, date);
+    const lineup = getWeekdayLineup(date);
 
-    if (stored >= expected) {
+    if (isDateLineupStored(date, existingIndex.get(date), ROWS_PER_PROVINCE)) {
       skippedDates += 1;
-      log(`${progress} ${date} SKIP (stored ${stored}/${expected} provinces)`);
+      log(
+        `${progress} ${date} SKIP (all ${lineup.length} lineup provinces stored)`,
+      );
       continue;
     }
 
-    if (typeof options.maxFetchDates === 'number' && fetchedDates >= options.maxFetchDates) {
+    if (
+      typeof options.maxFetchDates === 'number' &&
+      fetchedDates >= options.maxFetchDates
+    ) {
       remainingDates += 1;
       continue;
     }
@@ -139,8 +144,10 @@ export async function runBackfill(
       const rows = await fetcher.fetchByDate(date);
       fetchedDates += 1;
       if (rows.length === 0) {
-        failedDates.push({ date, error: 'No draw rows parsed' });
-        log(`${progress} ${date} FAIL (No draw rows parsed)`);
+        const reason =
+          fetcher.getRejectionReason?.(date) ?? 'No draw rows parsed';
+        failedDates.push({ date, error: reason });
+        log(`${progress} ${date} FAIL (${reason})`);
         continue;
       }
 

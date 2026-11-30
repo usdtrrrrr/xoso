@@ -74,7 +74,9 @@ async function main(): Promise<void> {
   );
 
   const repository = new SheetsRepository();
-  const fetcher = new XosoDaiPhatFetcher();
+  const fetcher = new XosoDaiPhatFetcher({
+    onLog: (line) => console.log(maskSecrets(line, secrets)),
+  });
 
   try {
     const result = await runBackfill(repository, fetcher, {

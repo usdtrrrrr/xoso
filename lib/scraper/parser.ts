@@ -77,15 +77,63 @@ export function extractLatestDrawDates(
     .slice(0, limit);
 }
 
+export interface ParsedXsmnPage {
+  displayedDate: string | null;
+  provinces: string[];
+  entries: DrawEntry[];
+}
+
+function parseDmyToIso(text: string): string | null {
+  const match = /(\d{1,2})[/-](\d{1,2})[/-](\d{4})/.exec(text);
+  if (!match) return null;
+  const day = match[1].padStart(2, '0');
+  const month = match[2].padStart(2, '0');
+  const year = match[3];
+  const dayNum = Number.parseInt(day, 10);
+  const monthNum = Number.parseInt(month, 10);
+  if (monthNum < 1 || monthNum > 12 || dayNum < 1 || dayNum > 31) {
+    return null;
+  }
+  return `${year}-${month}-${day}`;
+}
+
 /**
- * Parses the primary XSMN result table from a xosodaiphat.com per-date HTML page
- * into normalized DrawEntry rows (G8 through DB, 18 numbers per province).
+ * Extracts the displayed draw date (YYYY-MM-DD) associated with the primary
+ * XSMN result block on a xosodaiphat.com page.
  */
-export function parseXsmnHtml(html: string, isoDate: string): DrawEntry[] {
+export function extractDisplayedDrawDate(html: string): string | null {
+  const $ = cheerio.load(html);
+  const table = $('table.table-xsmn').first();
+  const candidates: string[] = [];
+
+  if (table.length > 0) {
+    const parent = table.parent();
+    candidates.push(parent.prevAll('.list-link').first().text());
+    candidates.push(parent.prevAll('.block-main-heading').first().text());
+  }
+
+  candidates.push($('h2.class-title-list-link').first().text());
+  candidates.push($('h1').first().text());
+  candidates.push($('title').first().text());
+
+  for (const candidate of candidates) {
+    const parsed = parseDmyToIso(candidate);
+    if (parsed) return parsed;
+  }
+
+  return null;
+}
+
+/**
+ * Parses the primary XSMN result block (displayed draw date, province headers,
+ * and normalized DrawEntry rows G8 through DB).
+ */
+export function parseXsmnPage(html: string, isoDate: string): ParsedXsmnPage {
+  const displayedDate = extractDisplayedDrawDate(html);
   const $ = cheerio.load(html);
   const table = $('table.table-xsmn').first();
   if (table.length === 0) {
-    return [];
+    return { displayedDate, provinces: [], entries: [] };
   }
 
   const provinces: string[] = [];
@@ -98,7 +146,7 @@ export function parseXsmnHtml(html: string, isoDate: string): DrawEntry[] {
   });
 
   if (provinces.length === 0) {
-    return [];
+    return { displayedDate, provinces: [], entries: [] };
   }
 
   const entries: DrawEntry[] = [];
@@ -137,5 +185,13 @@ export function parseXsmnHtml(html: string, isoDate: string): DrawEntry[] {
     });
   });
 
-  return entries;
+  return { displayedDate, provinces, entries };
+}
+
+/**
+ * Parses the primary XSMN result table from a xosodaiphat.com per-date HTML page
+ * into normalized DrawEntry rows (G8 through DB, 18 numbers per province).
+ */
+export function parseXsmnHtml(html: string, isoDate: string): DrawEntry[] {
+  return parseXsmnPage(html, isoDate).entries;
 }
