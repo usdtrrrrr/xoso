@@ -5,6 +5,17 @@ export {
   type FailedDateEntry,
 } from './backfill';
 export {
+  runDailySync,
+  type DailySyncOptions,
+  type DailySyncResult,
+} from './daily-sync';
+export {
+  getHcmClockSnapshot,
+  resolveClockDate,
+  shiftIsoDate,
+  type HcmClockSnapshot,
+} from './hcm-clock';
+export {
   getBackwardsIsoDates,
   getExpectedProvinceCount,
   getLatestCompletedDrawDateUtc,
