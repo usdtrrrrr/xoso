@@ -1,13 +1,27 @@
 // app/page.tsx — Dynamic home page showing today's XSMN results above the 21-province weekday directory
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getAllProvinces, getWeekdayGroups } from '@/lib/provinces';
 import { loadTodayHomeResults } from '@/lib/results';
+import {
+  DEFAULT_SITE_DESCRIPTION,
+  DEFAULT_SITE_TITLE,
+  buildPageMetadata,
+} from '@/lib/seo';
 import { RandomnessNotice } from './_components/RandomnessNotice';
 import { SiteHeader } from './_components/SiteHeader';
 import { TodayResults } from './_components/TodayResults';
 import { WeekdayDirectory } from './_components/WeekdayDirectory';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  return buildPageMetadata({
+    title: DEFAULT_SITE_TITLE,
+    description: DEFAULT_SITE_DESCRIPTION,
+    canonicalPath: '/',
+  });
+}
 
 export default async function HomePage() {
   const [todayResults, groups] = await Promise.all([

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getDrawRepository } from '@/lib/db';
 import { getProvinceBySlug } from '@/lib/provinces';
+import { buildPageMetadata } from '@/lib/seo';
 import {
   lotoFrequency,
   lotoGan,
@@ -77,10 +78,11 @@ export async function generateMetadata({
   if (!info) {
     return { title: 'Không tìm thấy đài · XSMN Thống Kê' };
   }
-  return {
+  return buildPageMetadata({
     title: `Thống kê XSMN ${info.name} — Bản đồ nhiệt Loto, Lô Gan & Giải ĐB`,
-    description: `Bản đồ nhiệt tần suất loto 00-99, top 20 lô gan và thống kê đầu/đuôi/tổng Giải Đặc Biệt đài ${info.name}.`,
-  };
+    description: `Bản đồ nhiệt tần suất loto 00-99, top 20 lô gan và thống kê đầu, đuôi, tổng Giải Đặc Biệt đài ${info.name} (Xổ số Miền Nam).`,
+    canonicalPath: `/${info.slug}`,
+  });
 }
 
 export default async function ProvincePage({

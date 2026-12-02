@@ -4,6 +4,12 @@ export {
   validateTicket6,
 } from './check-ticket';
 export {
+  checkFutureDrawDate,
+  resolveEmptyDrawMessage,
+  type EmptyDrawMessageInput,
+  type FutureDateCheckResult,
+} from './draw-clock';
+export {
   InvalidTicketError,
   type TicketCheckResult,
   type TicketMatch,

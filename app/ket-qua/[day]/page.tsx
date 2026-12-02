@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getWeekdayGroupBySlug, getWeekdayGroups } from '@/lib/provinces';
 import { loadWeekdayPageResults } from '@/lib/results';
+import { buildPageMetadata } from '@/lib/seo';
 import { DrawDateNav } from '../../_components/DrawDateNav';
 import { RandomnessNotice } from '../../_components/RandomnessNotice';
 import { SiteHeader } from '../../_components/SiteHeader';
@@ -31,10 +32,11 @@ export async function generateMetadata({
     return { title: 'Không tìm thấy ngày mở thưởng · XSMN Thống Kê' };
   }
   const names = group.provinces.map((p) => p.name).join(', ');
-  return {
+  return buildPageMetadata({
     title: `Kết quả XSMN ${group.label} (${names}) · XSMN Thống Kê`,
     description: `Bảng kết quả xổ số Miền Nam ${group.label} gồm ${names}, đầy đủ giải 8 đến Giải Đặc Biệt.`,
-  };
+    canonicalPath: `/ket-qua/${group.slug}`,
+  });
 }
 
 export default async function WeekdayResultsPage({

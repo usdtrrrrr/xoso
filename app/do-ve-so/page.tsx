@@ -3,7 +3,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { loadProvinceDateRows } from '@/lib/results';
 import { getHcmClockSnapshot } from '@/lib/scraper/hcm-clock';
-import { checkTicket, InvalidTicketError, validateTicket6 } from '@/lib/ticket';
+import { buildPageMetadata } from '@/lib/seo';
+import {
+  checkFutureDrawDate,
+  checkTicket,
+  InvalidTicketError,
+  resolveEmptyDrawMessage,
+  validateTicket6,
+} from '@/lib/ticket';
 import { SiteHeader } from '../_components/SiteHeader';
 import { TicketCheckerForm } from '../_components/TicketCheckerForm';
 import { TicketNotice } from '../_components/TicketNotice';
@@ -20,11 +27,14 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Dò vé số XSMN — Kiểm tra kết quả 9 giải chính · XSMN Thống Kê',
-  description:
-    'Dò vé số Miền Nam 6 chữ số theo ngày mở thưởng và đài quay chính thức, đối chiếu trực tiếp từ Giải 8 đến Giải Đặc Biệt.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return buildPageMetadata({
+    title: 'Dò vé số XSMN — Kiểm tra kết quả 9 giải chính · XSMN Thống Kê',
+    description:
+      'Dò vé số Miền Nam 6 chữ số theo ngày mở thưởng và đài quay chính thức, đối chiếu trực tiếp từ Giải 8 đến Giải Đặc Biệt.',
+    canonicalPath: '/do-ve-so',
+  });
+}
 
 interface TicketPageProps {
   searchParams: Promise<TicketSearchParams>;
@@ -32,7 +42,7 @@ interface TicketPageProps {
 
 async function evaluateTicketQuery(
   parsed: ParsedTicketQuery,
-  todayDate: string,
+  now: Date,
 ): Promise<TicketOutcome> {
   const {
     rawDate,
@@ -52,7 +62,7 @@ async function evaluateTicketQuery(
       message: `Ngày mở thưởng "${rawDate}" không hợp lệ. Vui lòng nhập đúng định dạng YYYY-MM-DD.`,
     };
   }
-  if (activeDate > todayDate) {
+  if (checkFutureDrawDate(activeDate, now).isFuture) {
     return {
       kind: 'error',
       message: `Ngày ${formatViDate(activeDate)} là ngày trong tương lai, chưa có kỳ mở thưởng để dò vé.`,
@@ -85,7 +95,12 @@ async function evaluateTicketQuery(
     if (rows.length === 0) {
       return {
         kind: 'error',
-        message: `Chưa có dữ liệu kết quả lưu trữ cho đài ${matchedInLineup.name} ngày ${formatViDate(activeDate)}.`,
+        message: resolveEmptyDrawMessage({
+          chosenDate: activeDate,
+          provinceName: matchedInLineup.name,
+          now,
+          lineupRows: rows,
+        }),
       };
     }
     const result = checkTicket(cleanTicket, rows);
@@ -115,9 +130,10 @@ export default async function TicketCheckerPage({
   searchParams,
 }: TicketPageProps) {
   const query = await searchParams;
-  const todayDate = getHcmClockSnapshot(new Date()).isoDate;
+  const now = new Date();
+  const todayDate = getHcmClockSnapshot(now).isoDate;
   const parsed = parseTicketQuery(query, todayDate);
-  const outcome = await evaluateTicketQuery(parsed, todayDate);
+  const outcome = await evaluateTicketQuery(parsed, now);
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
