@@ -1,9 +1,14 @@
-// app/_components/TicketResultCard.tsx — Displays ticket check error, matched prizes, or non-winner state
+// app/_components/TicketResultCard.tsx — Displays soft hint, error, matched prizes, or non-winner state
 import type { PrizeCode } from '@/lib/db';
 import type { TicketCheckResult } from '@/lib/ticket';
+import {
+  PRIZE_LABELS,
+  TicketUncheckedNotice,
+} from './TicketUncheckedNotice';
 
 export type TicketOutcome =
   | { kind: 'idle' }
+  | { kind: 'hint'; message: string }
   | { kind: 'error'; message: string }
   | {
       kind: 'checked';
@@ -17,27 +22,38 @@ interface TicketResultCardProps {
   outcome: TicketOutcome;
 }
 
-const PRIZE_LABELS: Readonly<Record<PrizeCode, string>> = {
-  DB: 'Giải Đặc Biệt',
-  G1: 'Giải Nhất',
-  G2: 'Giải Nhì',
-  G3: 'Giải Ba',
-  G4: 'Giải Tư',
-  G5: 'Giải Năm',
-  G6: 'Giải Sáu',
-  G7: 'Giải Bảy',
-  G8: 'Giải Tám',
-};
-
 function formatViDate(isoDate: string): string {
   const parts = isoDate.split('-');
   if (parts.length !== 3) return isoDate;
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
+function formatCheckedRange(checkedPrizes: readonly PrizeCode[]): string {
+  if (checkedPrizes.length === 0) return '';
+  if (checkedPrizes.length === 1) return PRIZE_LABELS[checkedPrizes[0]];
+  const first = PRIZE_LABELS[checkedPrizes[0]];
+  const last = PRIZE_LABELS[checkedPrizes[checkedPrizes.length - 1]];
+  return `${first} đến ${last}`;
+}
+
 export function TicketResultCard({ outcome }: TicketResultCardProps) {
   if (outcome.kind === 'idle') {
     return null;
+  }
+
+  if (outcome.kind === 'hint') {
+    return (
+      <section
+        role="status"
+        data-ticket-result="hint"
+        className="rounded-lg border border-line bg-surface-subtle px-4 py-3.5 text-sm text-ink-secondary sm:px-6"
+      >
+        <p className="font-medium text-ink">Gợi ý nhập số vé</p>
+        <p className="mt-1 leading-relaxed" data-ticket-message="true">
+          {outcome.message}
+        </p>
+      </section>
+    );
   }
 
   if (outcome.kind === 'error') {
@@ -57,30 +73,40 @@ export function TicketResultCard({ outcome }: TicketResultCardProps) {
 
   const { provinceName, date, weekdayLabel, result } = outcome;
   const dateVi = formatViDate(date);
+  const checkedRange = formatCheckedRange(result.checkedPrizes);
+  const isPartial = result.digitsProvided < 6;
+  const ticketLabel = isPartial
+    ? `Dãy ${result.digitsProvided} số cuối`
+    : 'Vé';
 
   if (!result.isWinner) {
     return (
       <section
         role="status"
         data-ticket-result="no-match"
-        className="rounded-lg border border-line bg-surface px-4 py-5 sm:px-6"
+        className="overflow-hidden rounded-lg border border-line bg-surface"
       >
-        <p
-          className="text-base font-semibold text-ink"
-          data-ticket-message="true"
-        >
-          Vé{' '}
-          <span className="font-mono tabular-nums text-primary">
-            {result.ticket}
-          </span>{' '}
-          chưa trúng các giải chính của đài {provinceName} ({weekdayLabel},{' '}
-          {dateVi}).
-        </p>
-        <p className="mt-1.5 text-xs text-ink-muted sm:text-sm">
-          Đã đối chiếu đủ{' '}
-          <span className="font-mono tabular-nums">{result.rowsChecked}</span>{' '}
-          lô giải chính từ Giải 8 đến Giải Đặc Biệt.
-        </p>
+        <div className="px-4 py-5 sm:px-6">
+          <p
+            className="text-base font-semibold text-ink"
+            data-ticket-message="true"
+          >
+            {ticketLabel}{' '}
+            <span className="font-mono tabular-nums text-primary">
+              {result.ticket}
+            </span>{' '}
+            {isPartial
+              ? `chưa trúng các giải đã dò (${checkedRange})`
+              : 'chưa trúng các giải chính'}{' '}
+            của đài {provinceName} ({weekdayLabel}, {dateVi}).
+          </p>
+          <p className="mt-1.5 text-xs text-ink-muted sm:text-sm">
+            Đã đối chiếu{' '}
+            <span className="font-mono tabular-nums">{result.rowsChecked}</span>{' '}
+            lô thuộc {checkedRange}.
+          </p>
+        </div>
+        <TicketUncheckedNotice uncheckedPrizes={result.uncheckedPrizes} />
       </section>
     );
   }
@@ -91,7 +117,7 @@ export function TicketResultCard({ outcome }: TicketResultCardProps) {
     <section
       role="status"
       data-ticket-result="winner"
-      className="rounded-lg border border-ok-line bg-surface"
+      className="overflow-hidden rounded-lg border border-ok-line bg-surface"
     >
       <div
         className={`border-b px-4 py-4 sm:px-6 ${
@@ -101,7 +127,7 @@ export function TicketResultCard({ outcome }: TicketResultCardProps) {
         }`}
       >
         <p className="text-base font-bold sm:text-lg" data-ticket-message="true">
-          Chúc mừng! Vé{' '}
+          Chúc mừng! {ticketLabel}{' '}
           <span className="font-mono tabular-nums">{result.ticket}</span> trúng{' '}
           {result.matches.length} giải — đài {provinceName} ({weekdayLabel},{' '}
           {dateVi}):{' '}
@@ -150,6 +176,8 @@ export function TicketResultCard({ outcome }: TicketResultCardProps) {
           </tbody>
         </table>
       </div>
+
+      <TicketUncheckedNotice uncheckedPrizes={result.uncheckedPrizes} />
     </section>
   );
 }

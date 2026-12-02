@@ -1,8 +1,9 @@
 import { buildDrawKey, type DrawEntry, type PrizeCode } from '@/lib/db';
-import {
-  InvalidTicketError,
-  type TicketCheckResult,
-  type TicketMatch,
+import { normalizeTicketInput } from './parse-ticket';
+import type {
+  TicketCheckResult,
+  TicketMatch,
+  UncheckedPrize,
 } from './types';
 
 export const PRIZE_DIGIT_LENGTH: Readonly<Record<PrizeCode, number>> = {
@@ -17,6 +18,18 @@ export const PRIZE_DIGIT_LENGTH: Readonly<Record<PrizeCode, number>> = {
   G8: 2,
 };
 
+export const PRIZE_TIERS_ASC: readonly PrizeCode[] = [
+  'G8',
+  'G7',
+  'G6',
+  'G5',
+  'G4',
+  'G3',
+  'G2',
+  'G1',
+  'DB',
+];
+
 const PRIZE_SORT_ORDER: Readonly<Record<PrizeCode, number>> = {
   DB: 0,
   G1: 1,
@@ -29,33 +42,31 @@ const PRIZE_SORT_ORDER: Readonly<Record<PrizeCode, number>> = {
   G8: 8,
 };
 
-const TICKET_PATTERN = /^\d{6}$/;
-
 /**
- * Validates that a ticket string is strictly 6 ASCII digits ('000000'..'999999').
- * Throws InvalidTicketError on malformed input.
- */
-export function validateTicket6(ticket6: string): string {
-  if (typeof ticket6 !== 'string' || !TICKET_PATTERN.test(ticket6)) {
-    throw new InvalidTicketError(
-      `Invalid 6-digit ticket "${String(ticket6)}". Expected exactly 6 digits (000000-999999).`,
-    );
-  }
-  return ticket6;
-}
-
-/**
- * Checks a 6-digit XSMN ticket against a single draw's rows across all 9 main
- * prize tiers (G8 last 2 digits, G7 last 3, G6/G5 last 4, G4..G1 last 5, DB all 6).
+ * Checks 2 to 6 trailing digits of an XSMN ticket against a single draw's rows.
+ * Only prize tiers whose digit length is <= the normalized input length are
+ * compared; higher-digit tiers are returned in `uncheckedPrizes`.
  * Consolation prizes are omitted because the source site's XSMN prize-structure
  * section (xosodaiphat.com/xsmn-xo-so-mien-nam.html) lists only the 9 main tiers.
  * Pure function with no I/O and no prize amounts.
  */
 export function checkTicket(
-  ticket6: string,
+  ticketInput: string,
   drawRows: readonly DrawEntry[],
 ): TicketCheckResult {
-  const validTicket = validateTicket6(ticket6);
+  const digits = normalizeTicketInput(ticketInput);
+  const digitsProvided = digits.length;
+
+  const checkedPrizes: PrizeCode[] = [];
+  const uncheckedPrizes: UncheckedPrize[] = [];
+  for (const prize of PRIZE_TIERS_ASC) {
+    const requiredDigits = PRIZE_DIGIT_LENGTH[prize];
+    if (requiredDigits <= digitsProvided) {
+      checkedPrizes.push(prize);
+    } else {
+      uncheckedPrizes.push({ prize, requiredDigits });
+    }
+  }
 
   const deduped = new Map<string, DrawEntry>();
   for (const row of drawRows) {
@@ -68,9 +79,14 @@ export function checkTicket(
       a.position - b.position,
   );
 
+  let rowsChecked = 0;
   const matches: TicketMatch[] = [];
   for (const row of orderedRows) {
     const digitsRequired = PRIZE_DIGIT_LENGTH[row.prize];
+    if (digitsRequired > digitsProvided) {
+      continue;
+    }
+
     const winningNumber = row.number.trim();
     if (
       !/^\d+$/.test(winningNumber) ||
@@ -79,7 +95,8 @@ export function checkTicket(
       continue;
     }
 
-    const ticketSuffix = validTicket.slice(-digitsRequired);
+    rowsChecked += 1;
+    const ticketSuffix = digits.slice(-digitsRequired);
     if (ticketSuffix === winningNumber) {
       matches.push({
         prize: row.prize,
@@ -93,10 +110,13 @@ export function checkTicket(
 
   const firstRow = orderedRows[0];
   return {
-    ticket: validTicket,
+    ticket: digits,
+    digitsProvided,
     date: firstRow ? firstRow.date : null,
     province: firstRow ? firstRow.province.trim() : null,
-    rowsChecked: orderedRows.length,
+    rowsChecked,
+    checkedPrizes,
+    uncheckedPrizes,
     isWinner: matches.length > 0,
     matches,
   };

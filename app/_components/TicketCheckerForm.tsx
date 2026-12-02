@@ -86,15 +86,15 @@ export function TicketCheckerForm({
             htmlFor="ve-input"
             className="block text-xs font-semibold text-ink sm:text-sm"
           >
-            Dãy số trên vé (6 chữ số)
+            Dãy số trên vé (2–6 chữ số cuối)
           </label>
           <input
             id="ve-input"
             name="ve"
             type="text"
             inputMode="numeric"
-            maxLength={6}
-            placeholder="Ví dụ: 992693"
+            maxLength={12}
+            placeholder="Ví dụ: 992 693 hoặc 2–5 số cuối"
             defaultValue={ticketValue}
             autoComplete="off"
             className="min-h-[44px] w-full rounded-md border border-line-strong bg-surface px-3 py-2 font-mono text-sm tabular-nums tracking-wider text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"

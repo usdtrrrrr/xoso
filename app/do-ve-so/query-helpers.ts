@@ -1,4 +1,4 @@
-// app/do-ve-so/query-helpers.ts — Pure query-parameter parsing and schedule validation helpers for /do-ve-so
+// app/do-ve-so/query-helpers.ts — Pure query-parameter parsing, schedule validation, and soft hint messages for /do-ve-so
 import {
   getAllProvinces,
   getWeekdayGroups,
@@ -7,6 +7,10 @@ import {
 } from '@/lib/provinces';
 import { normalizeProvinceKey } from '@/lib/scraper/normalize';
 import { getWeekdayIndex } from '@/lib/scraper/schedule';
+import {
+  parseTicketInput,
+  type TicketInputParseResult,
+} from '@/lib/ticket';
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -21,6 +25,7 @@ export interface ParsedTicketQuery {
   rawDate: string;
   rawDai: string;
   rawTicket: string;
+  parsedTicket: TicketInputParseResult | null;
   isDateSwitchOnly: boolean;
   activeDate: string;
   activeGroup: WeekdayGroup;
@@ -64,6 +69,24 @@ export function resolveProvinceInput(
   );
 }
 
+export function buildTicketInputHint(
+  failed: Extract<TicketInputParseResult, { ok: false }>,
+): string {
+  switch (failed.issue) {
+    case 'too_short':
+      if (failed.digits.length === 0) {
+        return 'Nhập từ 2 đến 6 chữ số cuối của tờ vé (khoảng trắng và dấu gạch ngang sẽ được tự động bỏ qua) để dò kết quả.';
+      }
+      return `Vui lòng nhập ít nhất 2 chữ số cuối (từ 2 đến 6 chữ số) để dò vé — bạn mới nhập "${failed.raw}" (1 chữ số).`;
+    case 'non_digit':
+      return `Số vé chỉ gồm chữ số 0–9 (có thể ngăn cách bằng khoảng trắng hoặc dấu gạch ngang). Vui lòng bỏ ký tự chữ hoặc ký hiệu trong "${failed.raw}".`;
+    case 'too_long':
+      return `Vé số Miền Nam chỉ có tối đa 6 chữ số (bạn đã nhập ${failed.digits.length} chữ số: "${failed.raw}"). Vui lòng nhập từ 2 đến 6 chữ số cuối.`;
+    case 'empty':
+      return '';
+  }
+}
+
 export function parseTicketQuery(
   query: TicketSearchParams,
   todayDate: string,
@@ -88,6 +111,7 @@ export function parseTicketQuery(
     rawDate,
     rawDai,
     rawTicket,
+    parsedTicket: rawTicket ? parseTicketInput(rawTicket) : null,
     isDateSwitchOnly,
     activeDate,
     activeGroup,

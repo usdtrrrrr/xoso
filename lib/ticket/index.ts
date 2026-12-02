@@ -1,7 +1,7 @@
 export {
   PRIZE_DIGIT_LENGTH,
+  PRIZE_TIERS_ASC,
   checkTicket,
-  validateTicket6,
 } from './check-ticket';
 export {
   checkFutureDrawDate,
@@ -9,8 +9,12 @@ export {
   type EmptyDrawMessageInput,
   type FutureDateCheckResult,
 } from './draw-clock';
+export { normalizeTicketInput, parseTicketInput } from './parse-ticket';
 export {
   InvalidTicketError,
   type TicketCheckResult,
+  type TicketInputIssue,
+  type TicketInputParseResult,
   type TicketMatch,
+  type UncheckedPrize,
 } from './types';
