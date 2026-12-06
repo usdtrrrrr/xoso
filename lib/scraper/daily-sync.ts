@@ -7,7 +7,7 @@ import {
 import { XosoDaiPhatFetcher } from './fetcher';
 import { getHcmClockSnapshot, shiftIsoDate } from './hcm-clock';
 
-const DEFAULT_LOOKBACK_DAYS = 3;
+const DEFAULT_LOOKBACK_DAYS = 7;
 const DEFAULT_BATCH_SIZE = 500;
 const DEFAULT_RETRY_INTERVAL_MS = 5 * 60 * 1000;
 const DEFAULT_MAX_RETRY_DURATION_MS = 40 * 60 * 1000;
@@ -44,10 +44,10 @@ function defaultSleep(ms: number): Promise<void> {
 }
 
 /**
- * Runs the Asia/Ho_Chi_Minh schedule-aware daily sync over the last 3 days:
+ * Runs the Asia/Ho_Chi_Minh schedule-aware daily sync over the last 7 days:
  * - Never fetches future dates.
- * - Before 16:40 ICT: defers today and checks the last 3 completed past days.
- * - At/after 16:40 ICT: syncs today + prior 2 days, retrying every 5 minutes
+ * - Before 16:40 ICT: defers today and checks the last 7 completed past days.
+ * - At/after 16:40 ICT: syncs today + prior 6 days, retrying every 5 minutes
  *   for up to 40 minutes until all lineup provinces are stored.
  */
 export async function runDailySync(

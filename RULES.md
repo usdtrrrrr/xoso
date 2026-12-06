@@ -11,7 +11,7 @@
 - `lib/scraper/`: Incremental draw ingestion logic and external source fetchers.
 - `lib/stats/`: Pure statistical calculation modules operating on `DrawEntry[]`.
 - `data/`: Local JSON dataset (`data/draws.json`) used by `JsonRepository`.
-- `report/`: Timestamped build and initialization reports (`report-YYYYMMDD-HHmm-*.md`). Never overwrite existing report files.
+- `report/`: Timestamped build and task reports (`YYYY-MM-DDTHH-mm-ssZ-<name>-report.md`). Never overwrite existing report files.
 
 ## Storage & Data Model
 - All persistence flows through the `DrawRepository` interface.
@@ -27,6 +27,7 @@
 - **Never re-fetch already stored dates.**
 - Persist newly fetched records through `DrawRepository.upsertMany`.
 
-## Reporting & Verification
+## Reporting & Verification & Git Workflow
 - Every milestone ends with `npm run build`.
-- Record actions taken, verbatim build output, and the real file tree in a new timestamped file under `report/`.
+- Record actions taken, verbatim build output, the literal `git diff --stat` against the previous commit, and the real file tree in a new report named `YYYY-MM-DDTHH-mm-ssZ-<name>-report.md` under `report/`.
+- Commit all changes after each completed task with a clear, descriptive commit message.

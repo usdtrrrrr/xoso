@@ -11,6 +11,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
+      - name: Diagnostics
+        env:
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+          APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
+          APPS_SCRIPT_TOKEN: ${{ secrets.APPS_SCRIPT_TOKEN }}
+          SITE_URL: ${{ secrets.SITE_URL }}
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+        run: |
+          echo "UTC now: $(date -u)"
+          echo "github.event.schedule: ${EVENT_SCHEDULE:-<none>}"
+          for NAME in APPS_SCRIPT_URL APPS_SCRIPT_TOKEN SITE_URL REVALIDATE_SECRET; do
+            VALUE="${!NAME:-}"
+            if [ -n "${VALUE}" ]; then
+              echo "${NAME}: set"
+            else
+              echo "${NAME}: MISSING"
+            fi
+          done
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -26,7 +45,20 @@ jobs:
         env:
           APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
           APPS_SCRIPT_TOKEN: ${{ secrets.APPS_SCRIPT_TOKEN }}
-        run: npx --yes tsx scripts/daily-sync.ts
+        run: |
+          set -euo pipefail
+          MISSING=()
+          if [ -z "${APPS_SCRIPT_URL:-}" ]; then
+            MISSING+=("APPS_SCRIPT_URL")
+          fi
+          if [ -z "${APPS_SCRIPT_TOKEN:-}" ]; then
+            MISSING+=("APPS_SCRIPT_TOKEN")
+          fi
+          if [ "${#MISSING[@]}" -gt 0 ]; then
+            echo "ERROR: Missing required GitHub Actions secret(s) for daily XSMN sync: ${MISSING[*]}" >&2
+            exit 1
+          fi
+          npx --yes tsx scripts/daily-sync.ts
 
       - name: Revalidate draws cache
         continue-on-error: true

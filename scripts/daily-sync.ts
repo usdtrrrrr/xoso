@@ -38,7 +38,6 @@ async function main(): Promise<void> {
   const repository = new SheetsRepository();
   const result = await runDailySync(repository, {
     now,
-    days: 3,
     batchSize: 500,
     createFetcher: () => new XosoDaiPhatFetcher({ onLog: log }),
     onLog: log,
