@@ -1,6 +1,6 @@
 // app/page.tsx — Dynamic home page showing today's XSMN results above the 21-province weekday directory
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { getSortedProvinceOptions } from '@/lib/province-nav';
 import { getAllProvinces, getWeekdayGroups } from '@/lib/provinces';
 import { loadTodayHomeResults } from '@/lib/results';
 import {
@@ -8,6 +8,7 @@ import {
   DEFAULT_SITE_TITLE,
   buildPageMetadata,
 } from '@/lib/seo';
+import { HomeProvincePicker } from './_components/HomeProvincePicker';
 import { RandomnessNotice } from './_components/RandomnessNotice';
 import { SiteHeader } from './_components/SiteHeader';
 import { TodayResults } from './_components/TodayResults';
@@ -29,6 +30,11 @@ export default async function HomePage() {
     Promise.resolve(getWeekdayGroups()),
   ]);
   const totalProvinces = getAllProvinces().length;
+  const provinceOptions = getSortedProvinceOptions();
+  const defaultHeroSlug =
+    todayResults.todayGroup.provinces[0]?.slug ??
+    provinceOptions[0]?.slug ??
+    '';
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
@@ -49,14 +55,10 @@ export default async function HomePage() {
               cứu bản đồ nhiệt tần suất loto 00–99, thống kê đầu đuôi Giải Đặc
               Biệt và top 20 lô gan từng đài.
             </p>
-            <div className="pt-1">
-              <Link
-                href="/tp-hcm?range=30"
-                className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                Xem thống kê TP.HCM (30 kỳ)
-              </Link>
-            </div>
+            <HomeProvincePicker
+              options={provinceOptions}
+              defaultSlug={defaultHeroSlug}
+            />
           </div>
         </section>
 

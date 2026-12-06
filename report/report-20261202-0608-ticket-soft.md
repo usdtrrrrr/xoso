@@ -1,17 +1,3 @@
-# Forgiving Ticket Checker (2–6 Ending Digits, Partial Prizes & Soft Hints) Report
-
-- **Generated (UTC)**: `2026-12-02 06:08 UTC`
-- **Scope**:
-  1. Strip spaces and dashes from ticket input; treat 2–6 digits as the ending digits of the ticket.
-  2. Update `checkTicket` and its types (`lib/ticket/`) to compare only prizes with `digitLength <= inputLength` (2d: G8, 3d: G8–G7, 4d: G8–G5, 5d: G8–G1, 6d: G8–DB) and return `uncheckedPrizes`.
-  3. Update `TicketResultCard`, `TicketUncheckedNotice`, `TicketCheckerForm`, `query-helpers`, `evaluate-ticket`, and `app/do-ve-so/page.tsx` (keeping every file strictly under 200 lines).
-  4. List unchecked prizes clearly (e.g., `"Cần đủ 6 chữ số để dò Giải Đặc Biệt"`), show a soft hint (not an error card) for 0–1 digits, letters, or > 6 digits, and show nothing on an empty form.
-  5. Verify with `scripts/verify-ticket.ts` and `next start` + `curl` on TP.HCM `2026-11-28` for: `12342`, `16`, `252`, `5512`, `12952`, `"992 693"`, `6`, `99a`, `1234567`, and empty.
-  6. Run `npm run build` and append all verbatim outputs.
-- **Secrets Policy**: All secrets (`APPS_SCRIPT_TOKEN`, `REVALIDATE_SECRET`, full `APPS_SCRIPT_URL`) are masked (`***`).
-
----
-
 ## 1. Files Modified / Created & Line-Count Check (`< 200` lines)
 
 ```text

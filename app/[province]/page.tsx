@@ -2,23 +2,21 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getDrawRepository } from '@/lib/db';
+import {
+  getSortedProvinceOptions,
+  parseProvinceDayParam,
+  parseProvinceRangeParam,
+} from '@/lib/province-nav';
 import { getProvinceBySlug } from '@/lib/provinces';
 import { buildPageMetadata } from '@/lib/seo';
-import {
-  lotoFrequency,
-  lotoGan,
-  specialPrizeStats,
-  type StatsWeekdayName,
-} from '@/lib/stats';
+import { lotoFrequency, lotoGan, specialPrizeStats } from '@/lib/stats';
 import { LotoGanTable } from '../_components/LotoGanTable';
 import { LotoHeatmap } from '../_components/LotoHeatmap';
+import { ProvinceQuickSelect } from '../_components/ProvinceQuickSelect';
 import { RandomnessNotice } from '../_components/RandomnessNotice';
-import { RangeSwitch, type DrawRangeKey } from '../_components/RangeSwitch';
+import { RangeSwitch } from '../_components/RangeSwitch';
 import { SiteHeader } from '../_components/SiteHeader';
-import {
-  SpecialPrizePanel,
-  type DayParamKey,
-} from '../_components/SpecialPrizePanel';
+import { SpecialPrizePanel } from '../_components/SpecialPrizePanel';
 
 interface ProvincePageProps {
   params: Promise<{ province: string }>;
@@ -26,39 +24,6 @@ interface ProvincePageProps {
     range?: string | string[];
     day?: string | string[];
   }>;
-}
-
-const DAY_PARAM_MAP: Readonly<Record<DayParamKey, StatsWeekdayName>> = {
-  mon: 'Mon',
-  tue: 'Tue',
-  wed: 'Wed',
-  thu: 'Thu',
-  fri: 'Fri',
-  sat: 'Sat',
-  sun: 'Sun',
-};
-
-function parseRangeParam(raw: string | string[] | undefined): {
-  key: DrawRangeKey;
-  lastDraws: number | undefined;
-} {
-  const value = (Array.isArray(raw) ? raw[0] : raw)?.trim().toLowerCase();
-  if (value === '30') return { key: '30', lastDraws: 30 };
-  if (value === '60') return { key: '60', lastDraws: 60 };
-  if (value === '90') return { key: '90', lastDraws: 90 };
-  return { key: 'all', lastDraws: undefined };
-}
-
-function parseDayParam(raw: string | string[] | undefined): {
-  key: DayParamKey | null;
-  weekday: StatsWeekdayName | undefined;
-} {
-  const value = (Array.isArray(raw) ? raw[0] : raw)?.trim().toLowerCase();
-  if (value && value in DAY_PARAM_MAP) {
-    const key = value as DayParamKey;
-    return { key, weekday: DAY_PARAM_MAP[key] };
-  }
-  return { key: null, weekday: undefined };
 }
 
 function formatViDate(isoDate: string | null): string {
@@ -96,8 +61,9 @@ export default async function ProvincePage({
     notFound();
   }
 
-  const range = parseRangeParam(query.range);
-  const day = parseDayParam(query.day);
+  const range = parseProvinceRangeParam(query.range);
+  const day = parseProvinceDayParam(query.day);
+  const provinceOptions = getSortedProvinceOptions();
   const repository = getDrawRepository();
   const entries = await repository.query({ province: info.name });
 
@@ -114,10 +80,14 @@ export default async function ProvincePage({
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
-      <SiteHeader activeSlug={info.slug} />
+      <SiteHeader
+        activeSlug={info.slug}
+        activeRange={range.key}
+        activeDay={day.key}
+      />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-10">
-        <section className="flex flex-col gap-4 border-b border-line pb-6 md:flex-row md:items-end md:justify-between">
+        <section className="flex flex-col gap-4 border-b border-line pb-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-2">
             <nav
               aria-label="Đường dẫn"
@@ -154,7 +124,14 @@ export default async function ProvincePage({
             </p>
           </div>
 
-          <div className="shrink-0">
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <ProvinceQuickSelect
+              options={provinceOptions}
+              activeSlug={info.slug}
+              activeRange={range.key}
+              activeDay={day.key}
+              variant="toolbar"
+            />
             <RangeSwitch
               slug={info.slug}
               activeRange={range.key}

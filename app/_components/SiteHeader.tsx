@@ -1,23 +1,33 @@
 import Link from 'next/link';
+import {
+  getSortedProvinceOptions,
+  type ProvinceDayKey,
+  type ProvinceRangeKey,
+} from '@/lib/province-nav';
+import { ProvinceQuickSelect } from './ProvinceQuickSelect';
 
 interface SiteHeaderProps {
   activeSlug?: string;
+  activeRange?: ProvinceRangeKey;
+  activeDay?: ProvinceDayKey | null;
   activeNav?: 'home' | 'results' | 'ticket';
 }
 
-const QUICK_PROVINCES = [
-  { label: 'TP.HCM', slug: 'tp-hcm' },
-  { label: 'Đồng Nai', slug: 'dong-nai' },
-] as const;
-
-export function SiteHeader({ activeSlug, activeNav }: SiteHeaderProps) {
-  const isHome = !activeSlug && activeNav !== 'results' && activeNav !== 'ticket';
+export function SiteHeader({
+  activeSlug,
+  activeRange,
+  activeDay,
+  activeNav,
+}: SiteHeaderProps) {
+  const isHome =
+    !activeSlug && activeNav !== 'results' && activeNav !== 'ticket';
   const isResults = activeNav === 'results';
   const isTicket = activeNav === 'ticket';
+  const provinceOptions = getSortedProvinceOptions();
 
   return (
     <header className="border-b border-line bg-surface">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:gap-8 sm:px-6">
         <Link
           href="/"
           className="shrink-0 whitespace-nowrap text-base font-bold tracking-tight text-primary transition-colors hover:text-primary-hover sm:text-lg"
@@ -27,11 +37,11 @@ export function SiteHeader({ activeSlug, activeNav }: SiteHeaderProps) {
 
         <nav
           aria-label="Điều hướng nhanh"
-          className="hidden items-center gap-6 text-sm font-medium text-ink-secondary md:flex"
+          className="flex min-w-0 items-center gap-4 text-sm font-medium text-ink-secondary md:gap-6"
         >
           <Link
             href="/"
-            className={`shrink-0 whitespace-nowrap transition-colors hover:text-ink ${
+            className={`hidden shrink-0 whitespace-nowrap transition-colors hover:text-ink md:inline-flex ${
               isHome ? 'text-primary underline underline-offset-4' : ''
             }`}
           >
@@ -39,7 +49,7 @@ export function SiteHeader({ activeSlug, activeNav }: SiteHeaderProps) {
           </Link>
           <Link
             href="/ket-qua/thu-7"
-            className={`shrink-0 whitespace-nowrap transition-colors hover:text-ink ${
+            className={`hidden shrink-0 whitespace-nowrap transition-colors hover:text-ink md:inline-flex ${
               isResults ? 'text-primary underline underline-offset-4' : ''
             }`}
           >
@@ -47,25 +57,19 @@ export function SiteHeader({ activeSlug, activeNav }: SiteHeaderProps) {
           </Link>
           <Link
             href="/do-ve-so"
-            className={`shrink-0 whitespace-nowrap transition-colors hover:text-ink ${
+            className={`hidden shrink-0 whitespace-nowrap transition-colors hover:text-ink md:inline-flex ${
               isTicket ? 'text-primary underline underline-offset-4' : ''
             }`}
           >
             Dò vé số
           </Link>
-          {QUICK_PROVINCES.map((item) => (
-            <Link
-              key={item.slug}
-              href={`/${item.slug}`}
-              className={`shrink-0 whitespace-nowrap transition-colors hover:text-ink ${
-                activeSlug === item.slug
-                  ? 'text-primary underline underline-offset-4'
-                  : ''
-              }`}
-            >
-              {item.label}
-            </Link>
-          ))}
+          <ProvinceQuickSelect
+            options={provinceOptions}
+            activeSlug={activeSlug}
+            activeRange={activeRange}
+            activeDay={activeDay}
+            variant="header"
+          />
         </nav>
 
         <div className="shrink-0">
